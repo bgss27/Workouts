@@ -50,6 +50,8 @@
 		AA000001000000000000050 /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000150 /* CalendarView.swift */; };
 		AA000001000000000000051 /* Color+FitTrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000151 /* Color+FitTrack.swift */; };
 		AA000001000000000000052 /* free_exercise_db.json in Resources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000152 /* free_exercise_db.json */; };
+		AA00000100000000000067 /* ExerciseCues.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000100000000001067 /* ExerciseCues.swift */; };
+		AA00000100000000000068 /* exercise_cues.json in Resources */ = {isa = PBXBuildFile; fileRef = AA00000100000000001068 /* exercise_cues.json */; };
 		AA000001000000000000053 /* LogPastWorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000153 /* LogPastWorkoutView.swift */; };
 		AA000001000000000000054 /* FitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000154 /* FitTheme.swift */; };
 		AA000001000000000000055 /* WorkoutDraftStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000155 /* WorkoutDraftStore.swift */; };
@@ -119,6 +121,8 @@
 		AA000001000000000000150 /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
 		AA000001000000000000151 /* Color+FitTrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+FitTrack.swift"; sourceTree = "<group>"; };
 		AA000001000000000000152 /* free_exercise_db.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = free_exercise_db.json; sourceTree = "<group>"; };
+		AA00000100000000001067 /* ExerciseCues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseCues.swift; sourceTree = "<group>"; };
+		AA00000100000000001068 /* exercise_cues.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = exercise_cues.json; sourceTree = "<group>"; };
 		AA000001000000000000153 /* LogPastWorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogPastWorkoutView.swift; sourceTree = "<group>"; };
 		AA000001000000000000154 /* FitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitTheme.swift; sourceTree = "<group>"; };
 		AA000001000000000000155 /* WorkoutDraftStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutDraftStore.swift; sourceTree = "<group>"; };
@@ -173,6 +177,7 @@
 				AA000001000000000000123 /* Assets.xcassets */,
 				AA000001000000000000124 /* Info.plist */,
 				AA000001000000000000152 /* free_exercise_db.json */,
+				AA00000100000000001068 /* exercise_cues.json */,
 			);
 			path = FitTrack;
 			sourceTree = "<group>";
@@ -209,6 +214,7 @@
 			isa = PBXGroup;
 			children = (
 				AA00000100000000001062 /* ProgressionAdvisor.swift */,
+				AA00000100000000001067 /* ExerciseCues.swift */,
 				AA00000100000000001063 /* VolumeGuidance.swift */,
 				AA00000100000000001064 /* ProgressPhotoStore.swift */,
 				AA00000100000000000015B /* StoreBackup.swift */,
@@ -412,6 +418,7 @@
 			files = (
 				AA000001000000000000023 /* Assets.xcassets in Resources */,
 				AA000001000000000000052 /* free_exercise_db.json in Resources */,
+				AA00000100000000000068 /* exercise_cues.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -427,6 +434,7 @@
 				AA00000100000000000060 /* TrackingMode.swift in Sources */,
 				AA00000100000000000061 /* ProgressPhoto.swift in Sources */,
 				AA00000100000000000062 /* ProgressionAdvisor.swift in Sources */,
+				AA00000100000000000067 /* ExerciseCues.swift in Sources */,
 				AA00000100000000000063 /* VolumeGuidance.swift in Sources */,
 				AA00000100000000000064 /* ProgressPhotoStore.swift in Sources */,
 				AA00000100000000000065 /* VolumeGuidanceView.swift in Sources */,

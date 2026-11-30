@@ -82,6 +82,39 @@ data class ActiveWorkoutUiState(
 
 private const val KG_PER_LB = 0.45359237
 
+/** What a tap on a set's check did. */
+enum class CheckResult {
+    /** Row has nothing loggable yet; nothing changed. */
+    REJECTED,
+    /** Set ticked. Start the rest timer. */
+    COMPLETED,
+    /** Warm-up ticked: done, but no rest timer. */
+    COMPLETED_NO_REST,
+    UNTICKED,
+}
+
+/** How many rows Finish could save, for choosing the confirmation dialog. */
+data class FinishCounts(
+    /** Loggable rows the user ticked. */
+    val ticked: Int,
+    /** Loggable rows with numbers that were never ticked. */
+    val unticked: Int,
+    /** Exercises with at least one ticked row. */
+    val exercisesTicked: Int,
+)
+
+/** The last destructive edit, kept so the Undo bar can put it back. */
+private sealed class Removal {
+    data class OfExercise(
+        val index: Int,
+        val state: WorkoutExerciseUiState,
+        /** Peer whose superset group was cleared because it became a group of one. */
+        val ungroupedPeerId: Long?,
+    ) : Removal()
+
+    data class OfSet(val workoutExerciseId: Long, val setIndex: Int, val set: SetData) : Removal()
+}
+
 /** Lifecycle of the finish-workout flow. Drives post-finish navigation. */
 sealed class FinishState {
     object NotFinished : FinishState()
@@ -359,7 +392,7 @@ class ActiveWorkoutViewModel(
         }.getOrNull()
     }
 
-    /** Fill every blank non-warm-up row with the progression target. */
+    /** Fill every blank non-warm-up row with the progression target. Never ticks them. */
     fun applyProgression(exerciseIndex: Int) {
         val ex = _uiState.value.exercises.getOrNull(exerciseIndex) ?: return
         val target = ex.progression ?: return
@@ -380,14 +413,18 @@ class ActiveWorkoutViewModel(
         persistDraft()
     }
 
-    /** Copy last session's numbers into an empty set row, per tracking mode. */
+    /**
+     * Copy last session's numbers into a set row, per tracking mode. Only
+     * fills the fields; the set is not ticked.
+     */
     fun fillPreviousSet(exerciseIndex: Int, setIndex: Int) {
         val state = _uiState.value
         val ex = state.exercises.getOrNull(exerciseIndex) ?: return
         val prev = ex.previousSets.getOrNull(setIndex) ?: return
         val set = ex.sets.getOrNull(setIndex) ?: return
         val mode = ex.trackingMode
-        val weightText = WeightUnits.formatNumber(prev.weightKg, state.weightUnit)
+        // Bodyweight sets were logged at 0 kg: leave the field blank ("BW").
+        val weightText = if (prev.weightKg > 0) WeightUnits.formatNumber(prev.weightKg, state.weightUnit) else ""
         val distUnit = DistanceUnits.label(mode, state.weightUnit)
         updateSet(
             exerciseIndex, setIndex,
@@ -493,6 +530,8 @@ class ActiveWorkoutViewModel(
         }
     }
 
+    private var lastRemoval: Removal? = null
+
     fun removeExercise(index: Int) {
         viewModelScope.launch {
             val exercises = _uiState.value.exercises
@@ -504,6 +543,7 @@ class ActiveWorkoutViewModel(
             val updated = exercises.toMutableList().also { it.removeAt(index) }
 
             // Don't leave an orphan single-member superset behind.
+            var ungroupedPeerId: Long? = null
             if (originalGroup != null) {
                 val peers = updated.withIndex()
                     .filter { (_, ex) -> ex.supersetGroup == originalGroup }
@@ -511,34 +551,124 @@ class ActiveWorkoutViewModel(
                     val (peerIdx, peer) = peers.first()
                     workoutRepository.updateSupersetGroup(peer.workoutExerciseId, null)
                     updated[peerIdx] = peer.copy(supersetGroup = null)
+                    ungroupedPeerId = peer.workoutExerciseId
                 }
             }
 
+            lastRemoval = Removal.OfExercise(index, target, ungroupedPeerId)
             _uiState.update { state -> state.copy(exercises = updated) }
             persistDraft()
         }
     }
 
+    /**
+     * Put back whatever [removeExercise] or [deleteSet] last took out: the
+     * exercise at its old position with every set and flag, or the set at
+     * its old index.
+     */
+    fun undoLastRemoval() {
+        val removal = lastRemoval ?: return
+        lastRemoval = null
+        when (removal) {
+            is Removal.OfSet -> {
+                _uiState.update { state ->
+                    val exIndex = state.exercises.indexOfFirst { it.workoutExerciseId == removal.workoutExerciseId }
+                    if (exIndex < 0) return@update state
+                    val exercises = state.exercises.toMutableList()
+                    val ex = exercises[exIndex]
+                    val sets = ex.sets.toMutableList()
+                    sets.add(removal.setIndex.coerceIn(0, sets.size), removal.set)
+                    exercises[exIndex] = ex.copy(sets = sets)
+                    state.copy(exercises = exercises)
+                }
+                persistDraft()
+            }
+            is Removal.OfExercise -> viewModelScope.launch {
+                startup.join()
+                val state = _uiState.value
+                val at = removal.index.coerceIn(0, state.exercises.size)
+                // The workout_exercise row was deleted; make a fresh one.
+                val newId = workoutRepository.addExerciseToWorkout(
+                    state.workoutId, removal.state.exercise.id, at
+                )
+                val group = removal.state.supersetGroup
+                if (group != null) workoutRepository.updateSupersetGroup(newId, group)
+                removal.ungroupedPeerId?.let { workoutRepository.updateSupersetGroup(it, group) }
+                _uiState.update { st ->
+                    val exercises = st.exercises.map { ex ->
+                        if (ex.workoutExerciseId == removal.ungroupedPeerId) ex.copy(supersetGroup = group) else ex
+                    }.toMutableList()
+                    exercises.add(at.coerceIn(0, exercises.size), removal.state.copy(workoutExerciseId = newId))
+                    st.copy(exercises = exercises)
+                }
+                persistDraft()
+            }
+        }
+    }
+
+    /**
+     * Append a set row pre-filled with the last row's numbers (most sets
+     * repeat the one before). The new row is a working set and not ticked.
+     */
     fun addSet(exerciseIndex: Int) {
         _uiState.update { state ->
+            if (exerciseIndex !in state.exercises.indices) return@update state
             val exercises = state.exercises.toMutableList()
             val exercise = exercises[exerciseIndex]
-            exercises[exerciseIndex] = exercise.copy(sets = exercise.sets + SetData())
+            val last = exercise.sets.lastOrNull()
+            val fresh = if (last == null) SetData() else SetData(
+                reps = last.reps, weight = last.weight, duration = last.duration, distance = last.distance,
+            )
+            exercises[exerciseIndex] = exercise.copy(sets = exercise.sets + fresh)
             state.copy(exercises = exercises)
         }
         persistDraft()
     }
 
+    /**
+     * Store an edited set row. This is the one place the completion rule is
+     * enforced: a ticked row that stops being loggable (a field was cleared)
+     * un-ticks itself, and nothing here ever ticks a row.
+     */
     fun updateSet(exerciseIndex: Int, setIndex: Int, setData: SetData) {
         _uiState.update { state ->
+            val exercise = state.exercises.getOrNull(exerciseIndex) ?: return@update state
+            if (setIndex !in exercise.sets.indices) return@update state
+            val wasCompleted = exercise.sets[setIndex].isCompleted
+            val stillValid = setData.isValidFor(exercise.trackingMode)
             val exercises = state.exercises.toMutableList()
-            val exercise = exercises[exerciseIndex]
             val sets = exercise.sets.toMutableList()
-            sets[setIndex] = setData
+            sets[setIndex] = setData.copy(isCompleted = wasCompleted && stillValid)
             exercises[exerciseIndex] = exercise.copy(sets = sets)
             state.copy(exercises = exercises)
         }
         persistDraft()
+    }
+
+    /**
+     * The user tapped a set's check. Ticks the row only when it holds a
+     * loggable set for the exercise's tracking mode; un-ticks freely.
+     */
+    fun toggleSetCompleted(exerciseIndex: Int, setIndex: Int): CheckResult {
+        var result = CheckResult.REJECTED
+        _uiState.update { state ->
+            val exercise = state.exercises.getOrNull(exerciseIndex) ?: return@update state
+            val set = exercise.sets.getOrNull(setIndex) ?: return@update state
+            result = when {
+                set.isCompleted -> CheckResult.UNTICKED
+                !set.isValidFor(exercise.trackingMode) -> CheckResult.REJECTED
+                set.isWarmup -> CheckResult.COMPLETED_NO_REST
+                else -> CheckResult.COMPLETED
+            }
+            if (result == CheckResult.REJECTED) return@update state
+            val exercises = state.exercises.toMutableList()
+            val sets = exercise.sets.toMutableList()
+            sets[setIndex] = set.copy(isCompleted = !set.isCompleted)
+            exercises[exerciseIndex] = exercise.copy(sets = sets)
+            state.copy(exercises = exercises)
+        }
+        if (result != CheckResult.REJECTED) persistDraft()
+        return result
     }
 
     /**
@@ -602,18 +732,24 @@ class ActiveWorkoutViewModel(
         persistDraft()
     }
 
-    fun deleteSet(exerciseIndex: Int, setIndex: Int) {
+    /**
+     * Remove a set row (an exercise keeps at least one). Returns true when a
+     * row was removed, so the caller can offer Undo.
+     */
+    fun deleteSet(exerciseIndex: Int, setIndex: Int): Boolean {
+        var removed = false
         _uiState.update { state ->
+            val exercise = state.exercises.getOrNull(exerciseIndex) ?: return@update state
+            if (exercise.sets.size <= 1 || setIndex !in exercise.sets.indices) return@update state
             val exercises = state.exercises.toMutableList()
-            val exercise = exercises[exerciseIndex]
             val sets = exercise.sets.toMutableList()
-            if (sets.size > 1) {
-                sets.removeAt(setIndex)
-                exercises[exerciseIndex] = exercise.copy(sets = sets)
-            }
+            lastRemoval = Removal.OfSet(exercise.workoutExerciseId, setIndex, sets.removeAt(setIndex))
+            exercises[exerciseIndex] = exercise.copy(sets = sets)
+            removed = true
             state.copy(exercises = exercises)
         }
-        persistDraft()
+        if (removed) persistDraft()
+        return removed
     }
 
     /**
@@ -635,7 +771,32 @@ class ActiveWorkoutViewModel(
         }
     }
 
-    fun finishWorkout() {
+    /** Whether Finish would save this row. */
+    private fun SetData.savedWith(mode: TrackingMode, includeUnticked: Boolean): Boolean =
+        isValidFor(mode) && (isCompleted || includeUnticked)
+
+    /** Row counts behind the Finish dialog. Invalid rows are never saved. */
+    fun finishCounts(state: ActiveWorkoutUiState = _uiState.value): FinishCounts {
+        var ticked = 0
+        var unticked = 0
+        var exercisesTicked = 0
+        for (ex in state.exercises) {
+            val valid = ex.sets.filter { it.isValidFor(ex.trackingMode) }
+            val t = valid.count { it.isCompleted }
+            ticked += t
+            unticked += valid.size - t
+            if (t > 0) exercisesTicked++
+        }
+        return FinishCounts(ticked, unticked, exercisesTicked)
+    }
+
+    /**
+     * Save the workout. Ticked rows are always saved; rows that hold numbers
+     * but were never ticked are saved only when [includeUnticked] is set
+     * (the user chose "Save all"). Callers show a dialog first when there is
+     * nothing to save, so a workout is never dropped without the user saying so.
+     */
+    fun finishWorkout(includeUnticked: Boolean = false) {
         // Re-entry guard: a second tap while saving must not write the sets
         // again (double volume, duplicate Health Connect session).
         if (_finishState.value != FinishState.NotFinished) return
@@ -643,17 +804,20 @@ class ActiveWorkoutViewModel(
         viewModelScope.launch {
             startup.join()
 
-            // Save all sets to database
+            // Save the chosen sets to the database
             val isLbs = _uiState.value.weightUnit == "lbs"
             var savedSets = 0
             val unit = _uiState.value.weightUnit
+            val savedExercises = mutableListOf<WorkoutExerciseUiState>()
             for (exerciseState in _uiState.value.exercises) {
                 val mode = exerciseState.trackingMode
                 val distUnit = DistanceUnits.label(mode, unit)
                 var setNumber = 0
+                var savedHere = 0
                 for (set in exerciseState.sets) {
-                    if (!set.isValidFor(mode)) continue
+                    if (!set.savedWith(mode, includeUnticked)) continue
                     val reps = if (mode.usesReps) set.reps.toIntOrNull() ?: 0 else 0
+                    // Blank weight on a weight × reps row is bodyweight: 0 kg.
                     val typedWeight = if (mode.usesWeight) set.weight.toDoubleOrNull() ?: 0.0 else 0.0
                     if (!set.isWarmup) setNumber++
                     // Storage is always kg; convert if user typed in lbs.
@@ -670,14 +834,22 @@ class ActiveWorkoutViewModel(
                         distanceMeters = if (mode.usesDistance) set.distance.toDoubleOrNull()?.let { DistanceUnits.toMeters(it, distUnit) } else null,
                     )
                     savedSets++
+                    savedHere++
+                }
+                if (savedHere > 0) {
+                    savedExercises += exerciseState
+                } else {
+                    // An exercise with no saved rows isn't part of the record.
+                    workoutRepository.removeExerciseFromWorkout(exerciseState.workoutExerciseId)
                 }
             }
             val endMillis = System.currentTimeMillis()
             val startMillis = _uiState.value.startTimeMillis
             val workoutId = _uiState.value.workoutId
 
-            // Nothing logged: don't record a completed workout that would
-            // inflate counters and the calendar. Drop the row and leave.
+            // Nothing saved: don't record a completed workout that would
+            // inflate counters and the calendar. The screen only reaches this
+            // through the explicit "Discard workout" choice.
             draftJob?.cancel()
             draftStore.clear()
             if (savedSets == 0) {
@@ -698,7 +870,9 @@ class ActiveWorkoutViewModel(
             // PR detection runs after the workout's sets are persisted so it
             // sees them. Failures here mustn't block the finish flow — wrap.
             val prs = runCatching { progressAnalyzer.detectPRs(workoutId) }.getOrDefault(emptyList())
-            val summary = runCatching { buildShareSummary(startMillis, endMillis, savedSets, prs) }.getOrNull()
+            val summary = runCatching {
+                buildShareSummary(startMillis, endMillis, savedSets, prs, savedExercises, includeUnticked)
+            }.getOrNull()
 
             _uiState.update { it.copy(isActive = false) }
             _finishState.value = FinishState.Done(prs, summary)
@@ -711,11 +885,14 @@ class ActiveWorkoutViewModel(
         endMillis: Long,
         savedSets: Int,
         prs: List<PRResult>,
+        exercises: List<WorkoutExerciseUiState>,
+        includeUnticked: Boolean,
     ): ShareSummary {
         val unit = _uiState.value.weightUnit
-        val exercises = _uiState.value.exercises
+        // Only the rows that were actually saved count toward the summary.
         val volumeTyped = exercises.sumOf { ex ->
-            ex.sets.filter { !it.isWarmup }.sumOf { s ->
+            if (ex.trackingMode != TrackingMode.WEIGHT_REPS) 0.0
+            else ex.sets.filter { !it.isWarmup && it.savedWith(ex.trackingMode, includeUnticked) }.sumOf { s ->
                 (s.weight.toDoubleOrNull() ?: 0.0) * (s.reps.toIntOrNull() ?: 0)
             }
         }
@@ -725,7 +902,7 @@ class ActiveWorkoutViewModel(
             else -> "%.0f".format(volumeTyped)
         } + " " + unit
         val lines = exercises.map { ex ->
-            val n = ex.sets.count { !it.isWarmup && it.isValidFor(ex.trackingMode) }
+            val n = ex.sets.count { !it.isWarmup && it.savedWith(ex.trackingMode, includeUnticked) }
             "${ex.exercise.name} · $n ${if (n == 1) "set" else "sets"}"
         }
         val completed = workoutRepository.getAllWorkouts().first()

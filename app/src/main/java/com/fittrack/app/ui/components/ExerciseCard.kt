@@ -24,8 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.fittrack.app.data.repository.ExerciseImageRepository
-import com.fittrack.app.data.repository.ExerciseInstructions
-import com.fittrack.app.data.repository.OpenExerciseDb
+import com.fittrack.app.data.repository.ExerciseCues
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.filled.Notes
+import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.filled.Timer
 import com.fittrack.app.data.DistanceUnits
 import com.fittrack.app.data.DurationFormat
@@ -51,9 +53,8 @@ data class SetData(
     /** RPE 6-10. Null = unrated. Warmup sets are conventionally not rated. */
     val rpe: Int? = null,
     /**
-     * Whether the user has marked this set as done. Auto-toggles on when
-     * weight + reps are both valid for a non-warmup set, but the user can
-     * tap the leading button to manually toggle it back off and edit.
+     * Whether the user has ticked this set as done. Only an explicit tap on
+     * the check sets it; filling the fields never does.
      */
     val isCompleted: Boolean = false,
     /** Typed "1:30" / "90" for timed modes; empty otherwise. */
@@ -73,8 +74,8 @@ data class SetData(
 
     /**
      * Whether the row holds a loggable set for [mode]: every field the mode
-     * uses is > 0, except weight on weight × reps rows, which may be 0 for
-     * bodyweight work (it still has to parse).
+     * uses is > 0, except weight on weight × reps rows, which may be blank or
+     * 0 for bodyweight work (blank is stored as 0 kg).
      */
     fun isValidFor(mode: TrackingMode): Boolean {
         val w = weight.toDoubleOrNull()
@@ -82,17 +83,13 @@ data class SetData(
         val d = durationSeconds ?: 0
         val dist = distance.toDoubleOrNull() ?: 0.0
         return when (mode) {
-            TrackingMode.WEIGHT_REPS -> r > 0 && w != null && w >= 0
+            TrackingMode.WEIGHT_REPS -> r > 0 && (weight.isBlank() || (w != null && w >= 0))
             TrackingMode.DURATION -> d > 0
             TrackingMode.WEIGHT_DURATION -> (w ?: 0.0) > 0 && d > 0
             TrackingMode.DISTANCE_DURATION -> dist > 0 && d > 0
             TrackingMode.WEIGHT_DISTANCE -> (w ?: 0.0) > 0 && dist > 0
         }
     }
-
-    /** Auto-complete rule: like [isValidFor] but weight must be > 0 everywhere. */
-    fun canAutoCompleteFor(mode: TrackingMode): Boolean =
-        !isWarmup && isValidFor(mode) && (!mode.usesWeight || (weight.toDoubleOrNull() ?: 0.0) > 0)
 }
 
 @Composable
@@ -110,7 +107,10 @@ fun ExerciseCard(
     canToggleSuperset: Boolean = false,
     onSupersetToggle: () -> Unit = {},
     onSwap: (() -> Unit)? = null,
-    onSetCompleted: () -> Unit = {},
+    /** The check on set [Int] was tapped; the owner validates and flips it. */
+    onToggleSetComplete: (Int) -> Unit = {},
+    /** "BW" on bodyweight movements, otherwise the unit. */
+    weightPlaceholder: String = weightUnit,
     /** Explicit "done with this exercise" mark and its toggle. */
     isFinished: Boolean = false,
     onFinishToggle: (() -> Unit)? = null,
@@ -143,15 +143,13 @@ fun ExerciseCard(
     val hasForm = remember(exerciseName) {
         ExerciseImageRepository.getExerciseImages(exerciseName).isNotEmpty()
     }
-    // Prefer instructions from the bundled open-source dataset
-    // (free-exercise-db, public domain — see OpenExerciseDb). Fall back to our
-    // hand-written entries for exercises the dataset doesn't cover (the
-    // four no-equipment biceps moves, novel bodyweight variants, etc.).
-    val instructionsContext = LocalContext.current
-    val instructions = remember(exerciseName) {
-        OpenExerciseDb.getInstructions(instructionsContext, exerciseName)
-            ?: ExerciseInstructions.get(exerciseName)
-    }
+    // Glanceable how-to points (see ExerciseCues). Closed by default so the
+    // set rows are the first thing under the header.
+    val cuesContext = LocalContext.current
+    val cues = remember(exerciseName) { ExerciseCues.points(cuesContext, exerciseName) }
+    var showHowTo by remember(exerciseName) { mutableStateOf(false) }
+    var editingNote by remember(exerciseName) { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
 
     val accent = if (inSuperset) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -165,9 +163,9 @@ fun ExerciseCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { toggle() }
-                .padding(14.dp),
+                .padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Done exercises swap the dumbbell badge for a check and dim the title.
             IconBadge(
@@ -195,33 +193,41 @@ fun ExerciseCard(
                     if (trackingMode != TrackingMode.WEIGHT_REPS) TrackingModeGlyph(trackingMode)
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onSwap != null) {
-                    IconButton(onClick = onSwap, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.SwapHoriz,
-                            contentDescription = "Swap exercise",
-                            tint = muted,
+            Icon(
+                if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = if (isExpanded) "Collapse" else "Expand",
+                tint = muted,
+                modifier = Modifier.size(20.dp),
+            )
+            // One overflow menu instead of three adjacent icons, so a stray
+            // tap can't remove an exercise.
+            Box {
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "Exercise options", tint = muted)
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    if (onSwap != null) {
+                        DropdownMenuItem(
+                            text = { Text("Swap exercise") },
+                            leadingIcon = { Icon(Icons.Default.SwapHoriz, contentDescription = null) },
+                            onClick = { menuOpen = false; onSwap() },
                         )
                     }
-                }
-                if (canToggleSuperset || inSuperset) {
-                    IconButton(onClick = onSupersetToggle, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            imageVector = if (inSuperset) Icons.Default.LinkOff else Icons.Default.Link,
-                            contentDescription = if (inSuperset) "Remove from superset" else "Group with previous as superset",
-                            tint = muted,
+                    if (canToggleSuperset || inSuperset) {
+                        DropdownMenuItem(
+                            text = { Text(if (inSuperset) "Remove from superset" else "Superset with previous") },
+                            leadingIcon = {
+                                Icon(if (inSuperset) Icons.Default.LinkOff else Icons.Default.Link, contentDescription = null)
+                            },
+                            onClick = { menuOpen = false; onSupersetToggle() },
                         )
                     }
-                }
-                IconButton(onClick = onRemoveExercise, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remove exercise", tint = muted)
-                }
-                IconButton(onClick = toggle, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (isExpanded) "Collapse" else "Expand",
-                        tint = muted,
+                    DropdownMenuItem(
+                        text = { Text("Remove exercise", color = MaterialTheme.colorScheme.error) },
+                        leadingIcon = {
+                            Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        },
+                        onClick = { menuOpen = false; onRemoveExercise() },
                     )
                 }
             }
@@ -229,25 +235,63 @@ fun ExerciseCard(
 
         AnimatedVisibility(visible = isExpanded) {
             Column {
-                Column(modifier = Modifier.padding(horizontal = 14.dp)) {
-                    // Rest length chip + persistent notes line.
-                    if (onRestClick != null && restSeconds != null) {
-                        AssistChip(
-                            onClick = onRestClick,
-                            leadingIcon = {
-                                Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
-                            },
-                            label = {
-                                Text(
-                                    "Rest ${WorkoutPrefs.formatRest(restSeconds)}" + if (restIsDefault) "" else " ·",
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            },
-                            modifier = Modifier.padding(bottom = 4.dp),
-                        )
+                Column(modifier = Modifier.padding(horizontal = 10.dp)) {
+                    // One chip row: rest length, the carry-over note, and the
+                    // "How to" toggle.
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (onRestClick != null && restSeconds != null) {
+                            AssistChip(
+                                onClick = onRestClick,
+                                leadingIcon = {
+                                    Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
+                                },
+                                label = {
+                                    Text(
+                                        "Rest ${WorkoutPrefs.formatRest(restSeconds)}" + if (restIsDefault) "" else " ·",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                    )
+                                },
+                            )
+                        }
+                        if (onNotesChange != null) {
+                            AssistChip(
+                                onClick = { editingNote = !editingNote },
+                                leadingIcon = {
+                                    Icon(Icons.Default.Notes, contentDescription = null, modifier = Modifier.size(16.dp))
+                                },
+                                label = {
+                                    Text(
+                                        notes?.takeIf { it.isNotBlank() } ?: "Add note",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
+                        if (cues.isNotEmpty() || hasForm) {
+                            FilterChip(
+                                selected = showHowTo,
+                                onClick = { showHowTo = !showHowTo },
+                                leadingIcon = {
+                                    Icon(Icons.Default.HelpOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                                },
+                                label = { Text("How to", style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                            )
+                        }
                     }
-                    if (onNotesChange != null) {
-                        ExerciseNotesLine(notes = notes, onSave = onNotesChange)
+                    if (editingNote && onNotesChange != null) {
+                        ExerciseNoteEditor(
+                            notes = notes,
+                            onSave = { onNotesChange(it); editingNote = false },
+                            onCancel = { editingNote = false },
+                        )
                     }
                     if (progression != null) {
                         ProgressionTargetChip(
@@ -257,39 +301,39 @@ fun ExerciseCard(
                         )
                     }
 
-                    // How-to text — shown for any exercise we have written
-                    // instructions for. Especially useful for bodyweight
-                    // exercises pulled in by the "home workout" generator,
-                    // since many of them have no image and may be unfamiliar.
-                    if (instructions != null) {
-                        Text(
-                            text = instructions,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = muted,
-                            modifier = Modifier.padding(bottom = 6.dp),
-                        )
-                    }
-                    if (hasForm) {
-                        TextButton(
-                            onClick = { showForm = !showForm },
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                        ) {
-                            Icon(
-                                Icons.Default.Image,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                if (showForm) "Hide form" else "View form",
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                        AnimatedVisibility(visible = showForm) {
-                            ExerciseImageGallery(
-                                exerciseName = exerciseName,
-                                modifier = Modifier.padding(bottom = 8.dp)
-                            )
+                    // How-to: short points first, form images on request.
+                    // Only rendered when the user opens it.
+                    AnimatedVisibility(visible = showHowTo) {
+                        Column(modifier = Modifier.padding(top = 2.dp, bottom = 6.dp)) {
+                            cues.forEach { point ->
+                                Row(modifier = Modifier.padding(vertical = 2.dp)) {
+                                    Text("•  ", style = MaterialTheme.typography.bodySmall, color = muted)
+                                    Text(point, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
+                            if (hasForm) {
+                                TextButton(
+                                    onClick = { showForm = !showForm },
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Default.Image,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        if (showForm) "Hide form" else "View form",
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                                AnimatedVisibility(visible = showForm) {
+                                    ExerciseImageGallery(
+                                        exerciseName = exerciseName,
+                                        modifier = Modifier.padding(bottom = 8.dp)
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -297,22 +341,24 @@ fun ExerciseCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
+                            .padding(top = 6.dp, bottom = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        SetHeaderLabel("SET", modifier = Modifier.width(28.dp))
+                        SetHeaderLabel("SET", modifier = Modifier.width(48.dp))
                         if (trackingMode.usesWeight) SetHeaderLabel(weightUnit.uppercase(), modifier = Modifier.weight(1f))
                         if (trackingMode.usesReps) SetHeaderLabel("REPS", modifier = Modifier.weight(1f))
                         if (trackingMode.usesDuration) SetHeaderLabel("TIME", modifier = Modifier.weight(1f))
                         if (trackingMode.usesDistance) {
                             SetHeaderLabel(DistanceUnits.label(trackingMode, weightUnit).uppercase(), modifier = Modifier.weight(1f))
                         }
-                        // Matches the row's trailing cluster: check (28) +
-                        // delete (28) with an 8dp gap.
-                        Spacer(modifier = Modifier.width(64.dp))
+                        // Matches the row's trailing 48dp check target.
+                        SetHeaderLabel("DONE", modifier = Modifier.width(48.dp))
                     }
 
+                    // One focus handle per row's first field, so keyboard
+                    // Next on a row's last field lands on the row below.
+                    val rowFocus = remember(sets.size) { List(sets.size) { FocusRequester() } }
                     var workingSetNumber = 0
                     sets.forEachIndexed { index, set ->
                         if (!set.isWarmup) workingSetNumber++
@@ -332,25 +378,19 @@ fun ExerciseCard(
                             onRepsChange = { onUpdateSet(index, set.copy(reps = it)) },
                             onWeightChange = { onUpdateSet(index, set.copy(weight = it)) },
                             onSetTypeChange = { type ->
-                                // Switching to warmup clears any RPE rating
-                                // AND clears the completed flag (warmups don't
-                                // count as completed working sets).
+                                // Warm-ups carry no RPE rating.
                                 val warm = type == SetType.WARMUP
-                                onUpdateSet(
-                                    index,
-                                    set.copy(
-                                        setType = type,
-                                        rpe = if (warm) null else set.rpe,
-                                        isCompleted = if (warm) false else set.isCompleted,
-                                    )
-                                )
+                                onUpdateSet(index, set.copy(setType = type, rpe = if (warm) null else set.rpe))
                             },
                             previousHint = previousHints.getOrNull(index),
                             onFillPrevious = onFillPrevious?.let { fill -> { fill(index) } },
                             onRpeChange = { onUpdateSet(index, set.copy(rpe = it)) },
-                            onCompletedToggle = { onUpdateSet(index, set.copy(isCompleted = it)) },
+                            onCheckTap = { onToggleSetComplete(index) },
                             onDelete = { onDeleteSet(index) },
-                            onSetCompleted = onSetCompleted,
+                            weightPlaceholder = weightPlaceholder,
+                            isLastRow = index == sets.lastIndex,
+                            firstFieldFocus = rowFocus[index],
+                            nextRowFocus = rowFocus.getOrNull(index + 1),
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -424,50 +464,28 @@ fun ExerciseCard(
 }
 
 /**
- * One-line exercise note with inline editing. Saved notes persist on the
- * exercise itself, so they show up again next session.
+ * Inline editor for the exercise note, opened from the note chip. Saved notes
+ * persist on the exercise itself, so they show up again next session.
  */
 @Composable
-private fun ExerciseNotesLine(notes: String?, onSave: (String) -> Unit) {
-    var editing by remember { mutableStateOf(false) }
-    var draft by remember(notes, editing) { mutableStateOf(notes ?: "") }
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+private fun ExerciseNoteEditor(notes: String?, onSave: (String) -> Unit, onCancel: () -> Unit) {
+    var draft by remember(notes) { mutableStateOf(notes ?: "") }
     val focus = remember { FocusRequester() }
-    if (editing) {
-        LaunchedEffect(Unit) { focus.requestFocus() }
-        Column(modifier = Modifier.padding(bottom = 6.dp)) {
-            TextField(
-                value = draft,
-                onValueChange = { draft = it },
-                placeholder = { Text("Setup cue, e.g. seat 4, grip at rings") },
-                singleLine = false,
-                maxLines = 3,
-                shape = MaterialTheme.shapes.small,
-                colors = fitTextFieldColors(),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { editing = false }) { Text("Cancel") }
-                TextButton(onClick = { onSave(draft.trim()); editing = false }) { Text("Save") }
-            }
-        }
-    } else {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.small)
-                .clickable { editing = true }
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(Icons.Default.Notes, contentDescription = "Exercise notes", tint = muted, modifier = Modifier.size(16.dp))
-            Text(
-                text = notes?.takeIf { it.isNotBlank() } ?: "Add note",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (notes.isNullOrBlank()) muted else MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-            )
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Column(modifier = Modifier.padding(bottom = 6.dp)) {
+        TextField(
+            value = draft,
+            onValueChange = { draft = it },
+            placeholder = { Text("Setup cue, e.g. seat 4, grip at rings") },
+            singleLine = false,
+            maxLines = 3,
+            shape = MaterialTheme.shapes.small,
+            colors = fitTextFieldColors(),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onCancel) { Text("Cancel") }
+            TextButton(onClick = { onSave(draft.trim()) }) { Text("Save") }
         }
     }
 }

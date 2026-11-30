@@ -35,14 +35,17 @@ data class PastSetEntry(
     val duration: String = "",
     val distance: String = "",
 ) {
-    /** Loggable for [mode]: every field the mode uses is > 0. */
+    /**
+     * Loggable for [mode]: every field the mode uses is > 0, except weight on
+     * weight × reps rows, which may be blank or 0 for bodyweight work.
+     */
     fun isValidFor(mode: TrackingMode): Boolean {
         val w = weight.toDoubleOrNull() ?: 0.0
         val r = reps.toIntOrNull() ?: 0
         val d = DurationFormat.parse(duration) ?: 0
         val dist = distance.toDoubleOrNull() ?: 0.0
         return when (mode) {
-            TrackingMode.WEIGHT_REPS -> r > 0 && w > 0
+            TrackingMode.WEIGHT_REPS -> r > 0 && (weight.isBlank() || (weight.toDoubleOrNull() ?: -1.0) >= 0.0)
             TrackingMode.DURATION -> d > 0
             TrackingMode.WEIGHT_DURATION -> w > 0 && d > 0
             TrackingMode.DISTANCE_DURATION -> dist > 0 && d > 0

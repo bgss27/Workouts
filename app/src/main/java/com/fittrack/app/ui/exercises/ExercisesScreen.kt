@@ -27,7 +27,7 @@ import com.fittrack.app.data.entity.TrackingMode
 import com.fittrack.app.di.AppModule
 import com.fittrack.app.domain.model.ExerciseGuideData
 import com.fittrack.app.data.repository.ExerciseImageRepository
-import com.fittrack.app.data.repository.OpenExerciseDb
+import com.fittrack.app.data.repository.ExerciseCues
 import androidx.compose.ui.platform.LocalContext
 import com.fittrack.app.ui.components.ExerciseImageGallery
 import com.fittrack.app.ui.components.IconBadge
@@ -321,9 +321,10 @@ private fun ExerciseDetailCard(
             val curated = remember(exercise.name) { ExerciseGuideData.hasGuide(exercise.name) }
             val guide = ExerciseGuideData.getGuide(exercise.name)
             val datasetSteps = remember(exercise.name) {
+                // Short cue points (ExerciseCues) rather than the dataset's
+                // long paragraphs.
                 if (curated) null
-                else OpenExerciseDb.getInstructions(context, exercise.name)
-                    ?.split("\n\n")?.map { it.trim() }?.filter { it.isNotEmpty() }
+                else ExerciseCues.points(context, exercise.name).takeIf { it.isNotEmpty() }
             }
             val steps = datasetSteps ?: guide.steps
             val hasImages = remember(exercise.name) {

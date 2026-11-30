@@ -63,6 +63,7 @@ fun SettingsScreen(
     val defaultRest by WorkoutPrefs.defaultRestSeconds.collectAsState()
     val restAlerts by WorkoutPrefs.restAlertsEnabled.collectAsState()
     val progressionTargets by WorkoutPrefs.progressionTargets.collectAsState()
+    val keepScreenAwake by WorkoutPrefs.keepScreenAwake.collectAsState()
 
     val healthConnect = appModule.healthConnectService
     val hcEnabled by healthConnect.enabled.collectAsState()
@@ -294,6 +295,19 @@ fun SettingsScreen(
                             Switch(
                                 checked = progressionTargets,
                                 onCheckedChange = { WorkoutPrefs.setProgressionTargets(context, it) },
+                            )
+                        },
+                    )
+                    RowDivider()
+                    ListRow(
+                        title = "Keep screen awake during workouts",
+                        subtitle = "No unlocking between sets",
+                        icon = Icons.Default.LightMode,
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        trailing = {
+                            Switch(
+                                checked = keepScreenAwake,
+                                onCheckedChange = { WorkoutPrefs.setKeepScreenAwake(context, it) },
                             )
                         },
                     )

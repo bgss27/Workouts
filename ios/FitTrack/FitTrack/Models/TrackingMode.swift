@@ -138,7 +138,7 @@ enum SetFormat {
         let duration = DurationFormat.format(durationSeconds ?? 0)
         let distance = DistanceUnits.format(distanceMeters ?? 0, unit: DistanceUnits.unit(for: mode, weightUnit: weightUnit))
         switch mode {
-        case .weightReps: return "\(weight) × \(reps)"
+        case .weightReps: return weightKg > 0 ? "\(weight) × \(reps)" : "BW × \(reps)"
         case .duration: return duration
         case .weightDuration: return "\(weight) × \(duration)"
         case .distanceDuration: return "\(distance) in \(duration)"

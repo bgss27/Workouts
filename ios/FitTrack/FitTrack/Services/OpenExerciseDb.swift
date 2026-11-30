@@ -111,6 +111,9 @@ enum OpenExerciseDb {
         return result
     }()
 
+    /// Curated dataset id for an app exercise name, when one is mapped.
+    static func datasetId(for exerciseName: String) -> String? { nameToDatasetId[exerciseName] }
+
     static func instructions(for exerciseName: String) -> String? {
         // 1. Curated mapping
         if let id = nameToDatasetId[exerciseName], let text = cache[id] {

@@ -27,7 +27,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.withResumed
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.fittrack.app.data.WeightUnits
@@ -46,7 +50,7 @@ import com.fittrack.app.ui.components.ExerciseCard
 import com.fittrack.app.ui.components.MuscleGroupChipRow
 import com.fittrack.app.ui.components.PlateCalculatorSheet
 import com.fittrack.app.ui.components.PrimaryButton
-import com.fittrack.app.ui.components.RestTimerChip
+import com.fittrack.app.ui.components.RestBar
 import com.fittrack.app.ui.components.RestTimerSheet
 import com.fittrack.app.ui.components.ScreenGutter
 import com.fittrack.app.ui.components.Tile
@@ -98,6 +102,29 @@ fun ActiveWorkoutScreen(
     val isProUser by proManager.isPro.collectAsState()
     var showDiscardDialog by remember { mutableStateOf(false) }
     var showFinishDialog by remember { mutableStateOf(false) }
+    // Index of an exercise with ticked sets awaiting a "Remove?" confirmation.
+    var confirmRemoveIndex by remember { mutableStateOf<Int?>(null) }
+
+    // Undo bar for removed exercises and sets: shown for five seconds.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var undoJob by remember { mutableStateOf<Job?>(null) }
+    fun offerUndo(message: String) {
+        undoJob?.cancel()
+        undoJob = scope.launch {
+            val timeout = launch {
+                delay(5_000)
+                snackbarHostState.currentSnackbarData?.dismiss()
+            }
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Indefinite,
+            )
+            timeout.cancel()
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoLastRemoval()
+        }
+    }
     var showTipsExpanded by remember { mutableStateOf(false) }
     // Per-workout dismissal of the warmup banner. Resets when the user starts
     // a new workout — rememberSaveable so screen rotation / process death
@@ -120,6 +147,15 @@ fun ActiveWorkoutScreen(
     val defaultRest by WorkoutPrefs.defaultRestSeconds.collectAsState()
     val restAlerts by WorkoutPrefs.restAlertsEnabled.collectAsState()
     val progressionTargets by WorkoutPrefs.progressionTargets.collectAsState()
+    val keepScreenAwake by WorkoutPrefs.keepScreenAwake.collectAsState()
+
+    // Hold the screen on for the length of the workout so each set doesn't
+    // start with an unlock. Always released when the screen is left.
+    val view = LocalView.current
+    DisposableEffect(view, keepScreenAwake) {
+        view.keepScreenOn = keepScreenAwake
+        onDispose { view.keepScreenOn = false }
+    }
     var notifPermissionTick by remember { mutableIntStateOf(0) }
     val notifPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -174,6 +210,10 @@ fun ActiveWorkoutScreen(
         val inForeground = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
         if (!inForeground && restAlerts && RestTimerNotifier.hasPermission(context)) {
             RestTimerNotifier.showRestOver(context, restExerciseName)
+            // Leave the alert up until the user is back in the app; clearing
+            // the timer removes it.
+            lifecycleOwner.lifecycle.withResumed { }
+            restTimerEndsAtMillis = null
             return@LaunchedEffect
         }
         RestTimerNotifier.cancel(context)
@@ -186,6 +226,9 @@ fun ActiveWorkoutScreen(
             delay(300)
             tone.release()
         }
+        // Rest is over: let the bar show 0:00 briefly, then put it away.
+        delay(3_000)
+        restTimerEndsAtMillis = null
     }
 
     // Finish flow: every saved workout gets the wrap-up dialog (stats, PRs,
@@ -231,20 +274,15 @@ fun ActiveWorkoutScreen(
                     title = "Workout",
                     onBack = { showDiscardDialog = true },
                     actions = {
-                        val activeEndsAt = restTimerEndsAtMillis
-                        if (activeEndsAt != null) {
-                            RestTimerChip(
-                                endsAtMillis = activeEndsAt,
-                                onClick = { showRestTimerSheet = true }
+                        // The countdown itself lives in the rest bar by the
+                        // thumb; this is just the way into the presets.
+                        IconButton(onClick = { showRestTimerSheet = true }) {
+                            Icon(
+                                Icons.Default.Timer,
+                                contentDescription = "Rest timer",
+                                tint = if (restTimerEndsAtMillis != null) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                        } else {
-                            IconButton(onClick = { showRestTimerSheet = true }) {
-                                Icon(
-                                    Icons.Default.Timer,
-                                    contentDescription = "Rest timer",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
                         }
                         IconButton(onClick = { showPlateCalcSheet = true }) {
                             Icon(
@@ -297,6 +335,7 @@ fun ActiveWorkoutScreen(
                 }
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             Column(
                 modifier = Modifier
@@ -306,16 +345,37 @@ fun ActiveWorkoutScreen(
                     .padding(horizontal = ScreenGutter, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TonalButton(
-                    text = "Add Exercise",
-                    icon = Icons.Default.Add,
-                    onClick = { showExercisePicker = true },
-                )
-                PrimaryButton(
-                        text = "Finish Workout",
+                // While resting, the countdown and its controls sit right
+                // above the action buttons, in thumb reach.
+                restTimerEndsAtMillis?.let { endsAt ->
+                    RestBar(
+                        endsAtMillis = endsAt,
+                        exerciseName = restExerciseName,
+                        onAdjust = { deltaSeconds ->
+                            val remaining = endsAt - System.currentTimeMillis()
+                            // Trimming past zero just ends the rest, quietly.
+                            restTimerEndsAtMillis =
+                                if (deltaSeconds < 0 && remaining <= -deltaSeconds * 1000L) null
+                                else endsAt + deltaSeconds * 1000L
+                        },
+                        onSkip = { restTimerEndsAtMillis = null },
+                        onOpen = { showRestTimerSheet = true },
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TonalButton(
+                        text = "Add exercise",
+                        icon = Icons.Default.Add,
+                        onClick = { showExercisePicker = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                    PrimaryButton(
+                        text = "Finish",
                         enabled = finishState == FinishState.NotFinished,
-                    onClick = { showFinishDialog = true },
-                )
+                        onClick = { showFinishDialog = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     ) { padding ->
@@ -448,8 +508,20 @@ fun ActiveWorkoutScreen(
                         onSwap = { swapForIndex = index },
                         onAddSet = { viewModel.addSet(index) },
                         onUpdateSet = { setIndex, setData -> viewModel.updateSet(index, setIndex, setData) },
-                        onDeleteSet = { setIndex -> viewModel.deleteSet(index, setIndex) },
-                        onRemoveExercise = { viewModel.removeExercise(index) },
+                        onDeleteSet = { setIndex ->
+                            if (viewModel.deleteSet(index, setIndex)) offerUndo("Set removed")
+                        },
+                        onRemoveExercise = {
+                            // Ticked sets are real work: ask first. Either
+                            // way the removal can be undone.
+                            if (exerciseState.sets.any { it.isCompleted }) {
+                                confirmRemoveIndex = index
+                            } else {
+                                viewModel.removeExercise(index)
+                                offerUndo("${exerciseState.exercise.name} removed")
+                            }
+                        },
+                        weightPlaceholder = if (exerciseState.exercise.usesBodyweightPlaceholder) "BW" else uiState.weightUnit,
                         isFinished = exerciseState.isFinished,
                         onFinishToggle = {
                             val wasFinished = exerciseState.isFinished
@@ -467,16 +539,17 @@ fun ActiveWorkoutScreen(
                         onExpandToggle = {
                             expandedIndex = if (expandedIndex == index) null else index
                         },
-                        onSetCompleted = {
-                            // Any completed working set restarts the rest timer
-                            // to this exercise's rest length (or the default).
-                            // If the user is moving through a superset / new
-                            // exercise mid-rest, that's the signal their
-                            // previous rest is over.
-                            val rest = exerciseState.restSeconds ?: defaultRest
-                            restExerciseName = exerciseState.exercise.name
-                            ensureNotificationPermission()
-                            restTimerEndsAtMillis = System.currentTimeMillis() + rest * 1000L
+                        onToggleSetComplete = { setIndex ->
+                            // A ticked working set restarts the rest timer to
+                            // this exercise's rest length (or the default).
+                            // Moving on through a superset mid-rest is the
+                            // signal the previous rest is over.
+                            if (viewModel.toggleSetCompleted(index, setIndex) == CheckResult.COMPLETED) {
+                                val rest = exerciseState.restSeconds ?: defaultRest
+                                restExerciseName = exerciseState.exercise.name
+                                ensureNotificationPermission()
+                                restTimerEndsAtMillis = System.currentTimeMillis() + rest * 1000L
+                            }
                         },
                         restSeconds = exerciseState.restSeconds ?: defaultRest,
                         restIsDefault = exerciseState.restSeconds == null,
@@ -492,7 +565,7 @@ fun ActiveWorkoutScreen(
                         onApplyProgression = { viewModel.applyProgression(index) },
                     )
                 }
-                item { Spacer(modifier = Modifier.height(96.dp)) }
+                item { Spacer(modifier = Modifier.height(24.dp)) }
             }
         }
     }
@@ -742,30 +815,109 @@ fun ActiveWorkoutScreen(
         )
     }
 
-    // Finish Dialog
+    // Remove-exercise confirmation (only when it has ticked sets)
+    confirmRemoveIndex?.let { idx ->
+        val target = uiState.exercises.getOrNull(idx)
+        if (target == null) {
+            confirmRemoveIndex = null
+        } else {
+            val logged = target.sets.count { it.isCompleted }
+            AlertDialog(
+                onDismissRequest = { confirmRemoveIndex = null },
+                title = { Text("Remove ${target.exercise.name}?") },
+                text = { Text("Its ${plural(logged, "logged set")} will be removed.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmRemoveIndex = null
+                        viewModel.removeExercise(idx)
+                        offerUndo("${target.exercise.name} removed")
+                    }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmRemoveIndex = null }) { Text("Cancel") }
+                },
+            )
+        }
+    }
+
+    // Finish Dialog. Four cases, by what could be saved; none of them drops
+    // the workout without the user choosing to.
     if (showFinishDialog) {
-        AlertDialog(
-            onDismissRequest = { showFinishDialog = false },
-            title = { Text("Finish Workout?") },
-            text = { Text("Save workout with ${uiState.exercises.size} exercise(s)?") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showFinishDialog = false
-                    restTimerEndsAtMillis = null
-                    RestTimerNotifier.cancel(context)
-                    viewModel.finishWorkout()
-                }) {
-                    Text("Save")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showFinishDialog = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
+        val counts = remember(uiState.exercises) { viewModel.finishCounts(uiState) }
+        fun finish(includeUnticked: Boolean) {
+            showFinishDialog = false
+            restTimerEndsAtMillis = null
+            RestTimerNotifier.cancel(context)
+            viewModel.finishWorkout(includeUnticked)
+        }
+        val dismiss = { showFinishDialog = false }
+        when {
+            counts.ticked == 0 && counts.unticked == 0 -> AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text("Nothing to save") },
+                text = { Text("No sets have numbers yet.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showFinishDialog = false
+                        restTimerEndsAtMillis = null
+                        RestTimerNotifier.cancel(context)
+                        viewModel.discardWorkout()
+                        onBack()
+                    }) { Text("Discard workout", color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = { TextButton(onClick = dismiss) { Text("Keep going") } },
+            )
+            counts.unticked == 0 -> AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text("Finish workout?") },
+                text = {
+                    Text("Save ${plural(counts.ticked, "set")} across ${plural(counts.exercisesTicked, "exercise")}?")
+                },
+                confirmButton = { TextButton(onClick = { finish(includeUnticked = false) }) { Text("Save") } },
+                dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
+            )
+            counts.ticked > 0 -> AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text("Finish workout?") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            "${plural(counts.ticked, "set")} ${if (counts.ticked == 1) "is" else "are"} ticked. " +
+                                "${counts.unticked} more ${if (counts.unticked == 1) "has" else "have"} numbers but " +
+                                "${if (counts.unticked == 1) "isn't" else "aren't"} ticked."
+                        )
+                        // Three choices stack so the labels never truncate.
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(onClick = { finish(includeUnticked = false) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Save ticked only")
+                        }
+                        TextButton(onClick = { finish(includeUnticked = true) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Save all ${counts.ticked + counts.unticked}")
+                        }
+                        TextButton(onClick = dismiss, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+                    }
+                },
+                confirmButton = {},
+            )
+            else -> AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text("Finish workout?") },
+                text = {
+                    Text(
+                        "No sets are ticked, but ${counts.unticked} ${if (counts.unticked == 1) "has" else "have"} numbers."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { finish(includeUnticked = true) }) { Text("Save all ${counts.unticked}") }
+                },
+                dismissButton = { TextButton(onClick = dismiss) { Text("Keep going") } },
+            )
+        }
     }
 }
+
+/** "1 set", "3 sets". */
+private fun plural(n: Int, noun: String): String = if (n == 1) "1 $noun" else "$n ${noun}s"
 
 @Composable
 private fun WarmupSectionView(section: WarmupSection) {

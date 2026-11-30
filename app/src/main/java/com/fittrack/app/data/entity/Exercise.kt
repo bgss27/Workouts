@@ -22,4 +22,12 @@ data class Exercise(
     /** Which fields a set records (weight × reps, a timed hold, a run…). */
     @ColumnInfo(defaultValue = "WEIGHT_REPS")
     val trackingMode: TrackingMode = TrackingMode.WEIGHT_REPS,
-)
+) {
+    /**
+     * Bodyweight movements logged as weight × reps: the weight field may stay
+     * blank (stored as 0 kg), so it reads "BW" instead of the unit.
+     */
+    val usesBodyweightPlaceholder: Boolean
+        get() = trackingMode == TrackingMode.WEIGHT_REPS &&
+            (equipment == Equipment.BODYWEIGHT || equipment == Equipment.PULL_UP_BAR)
+}

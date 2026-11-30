@@ -22,6 +22,7 @@ struct SettingsView: View {
     @AppStorage(RestTimerNotifier.defaultRestKey) private var defaultRestSeconds = 90
     @AppStorage(RestTimerNotifier.alertsEnabledKey) private var restAlertsEnabled = true
     @AppStorage(ProgressionAdvisor.prefKey) private var progressionTargets = true
+    @AppStorage("keep_screen_awake") private var keepScreenAwake = true
 
     let genders = ["Male", "Female", "Not specified"]
     let goals = ["Build Muscle", "Lose Weight", "Gain Strength", "Improve Endurance", "General Fitness"]
@@ -145,6 +146,7 @@ struct SettingsView: View {
                     Toggle("Rest timer alerts", isOn: $restAlertsEnabled)
                     Text("Alerts notify you when rest ends while the phone is locked. Rest length can also be set per exercise in a routine or during a workout.")
                         .font(.caption).foregroundStyle(.secondary)
+                    Toggle("Keep screen awake during workouts", isOn: $keepScreenAwake)
                     Toggle("Progression targets", isOn: $progressionTargets)
                     Text("Suggests the next weight and reps for each exercise from your last sessions, with one tap to fill the sets.")
                         .font(.caption).foregroundStyle(.secondary)

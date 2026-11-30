@@ -49,6 +49,8 @@ struct RestDurationPicker: View {
 struct SetTypeBadge: View {
     let number: Int
     @Binding var setType: SetType
+    /// When set, the menu ends with a destructive "Delete set".
+    var onDelete: (() -> Void)? = nil
 
     var body: some View {
         Menu {
@@ -61,17 +63,26 @@ struct SetTypeBadge: View {
                     }
                 }
             }
+            if let onDelete {
+                Divider()
+                Button(role: .destructive, action: onDelete) {
+                    Label("Delete set", systemImage: "trash")
+                }
+            }
         } label: {
             Text(setType.badge ?? "\(number)")
                 .font(.subheadline.weight(.bold))
                 .monospacedDigit()
-                .frame(width: 26, height: 26)
-                .background(setType == .working ? Color.clear : tint.opacity(0.18))
+                .frame(width: 28, height: 28)
+                .background(setType == .working ? Color.fitSurfaceHigh : tint.opacity(0.18))
                 .foregroundStyle(tint)
                 .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                // 44 pt target around the 28 pt badge.
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Set type: \(setType.displayName)")
+        .accessibilityLabel("Set \(number), \(setType.displayName). Change type or delete")
     }
 
     private var tint: Color {

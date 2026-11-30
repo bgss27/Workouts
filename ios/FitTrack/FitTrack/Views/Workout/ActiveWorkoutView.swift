@@ -90,12 +90,13 @@ struct ActiveWorkoutView: View {
                 && (!mode.usesDuration || duration.isEmpty) && (!mode.usesDistance || distance.isEmpty)
         }
 
-        /// Saveable: every field the mode uses parses to a positive value
-        /// (weight may be 0 for weight × reps, i.e. bodyweight).
+        /// Saveable: every field the mode uses parses to a positive value.
+        /// For weight × reps a blank weight means bodyweight (stored as 0).
         func isValid(for mode: TrackingMode) -> Bool {
             switch mode {
             case .weightReps:
-                return (Int(reps) ?? 0) > 0 && Double(weight) != nil
+                let weightOK = weight.trimmingCharacters(in: .whitespaces).isEmpty || (Double(weight) ?? -1) >= 0
+                return (Int(reps) ?? 0) > 0 && weightOK
             default:
                 if mode.usesWeight && (Double(weight) ?? 0) <= 0 { return false }
                 if mode.usesDuration && (DurationFormat.parse(duration) ?? 0) <= 0 { return false }
@@ -104,12 +105,40 @@ struct ActiveWorkoutView: View {
             }
         }
 
-        /// Auto-complete needs a real load for weight × reps; other modes
-        /// complete as soon as they're valid.
-        func canAutoComplete(for mode: TrackingMode) -> Bool {
-            guard !isWarmup else { return false }
-            if mode == .weightReps { return (Int(reps) ?? 0) > 0 && (Double(weight) ?? 0) > 0 }
-            return isValid(for: mode)
+        /// A new row for "Add set": same numbers as the row above, not ticked.
+        static func copying(_ last: SetEntry?) -> SetEntry {
+            guard let last else { return SetEntry() }
+            return SetEntry(weight: last.weight, reps: last.reps, duration: last.duration, distance: last.distance)
+        }
+    }
+
+    /// One text field of one set row, for keyboard focus and the Next button.
+    struct FieldID: Hashable {
+        enum Field: Hashable { case weight, reps, duration, distance }
+        let set: UUID
+        let field: Field
+    }
+
+    /// The fields a mode shows, in tab order.
+    static func fields(for mode: TrackingMode) -> [FieldID.Field] {
+        var out: [FieldID.Field] = []
+        if mode.usesWeight { out.append(.weight) }
+        if mode.usesReps { out.append(.reps) }
+        if mode.usesDuration { out.append(.duration) }
+        if mode.usesDistance { out.append(.distance) }
+        return out
+    }
+
+    /// Something the Undo bar can put back.
+    private enum UndoAction {
+        case exercise(ExerciseEntry, index: Int)
+        case set(SetEntry, exerciseID: UUID, index: Int)
+
+        var message: String {
+            switch self {
+            case .exercise(let entry, _): return "\(entry.exercise.name) removed"
+            case .set: return "Set removed"
+            }
         }
     }
 
@@ -143,9 +172,19 @@ struct ActiveWorkoutView: View {
         let seconds = entry.restSeconds ?? effectiveDefaultRest
         restTimerEndsAt = Date().addingTimeInterval(TimeInterval(seconds))
     }
-    @State private var formExpanded: Set<UUID> = []
+    /// Exercises whose "How to" section (cue points + form images) is open.
+    @State private var howToExpanded: Set<UUID> = []
     /// When non-nil, the swap sheet is open for this exercise entry.
     @State private var swapTarget: SwapTarget?
+    /// Last removal, restorable from the Undo bar for a few seconds.
+    @State private var undoAction: UndoAction?
+    @State private var undoToken = UUID()
+    /// Exercise awaiting a "Remove?" confirmation (it has ticked sets).
+    @State private var removeTarget: RemoveTarget?
+    private struct RemoveTarget: Identifiable { let id: UUID; let name: String; let tickedSets: Int }
+    /// Settings → Workout → Keep screen awake during workouts.
+    @AppStorage("keep_screen_awake") private var keepScreenAwake = true
+    @FocusState private var focusedField: FieldID?
 
     /// Accordion: only one exercise's set inputs are visible at a time. It
     /// only ever moves on an explicit tap (header, Done, or adding an
@@ -160,254 +199,152 @@ struct ActiveWorkoutView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                // Elapsed time / progress strip.
-                if let workout {
-                    Section {
-                        StatusStrip(
-                            startTime: workout.startTime,
-                            finished: finishedCount,
-                            total: exerciseEntries.count,
-                            sets: loggedSetCount
-                        )
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+            alerts(sheets(chrome(
+                workoutList.safeAreaInset(edge: .bottom) { bottomBar }
+            )))
+        }
+    }
+
+    // The screen is assembled in stages (list, bottom bar, chrome, sheets,
+    // alerts) so the type-checker never sees one giant modifier chain.
+
+    private var workoutList: some View {
+        List {
+            // Elapsed time / progress strip.
+            if let workout {
+                Section {
+                    StatusStrip(
+                        startTime: workout.startTime,
+                        finished: finishedCount,
+                        total: exerciseEntries.count,
+                        sets: loggedSetCount
+                    )
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
+            }
+
+            // Time-of-day guidance banner (with warmup recommendations).
+            // Hidden entirely once the user dismisses it for this workout.
+            if !warmupDismissed {
+            Section {
+                DisclosureGroup(isExpanded: $showTips) {
+                    Text(guidance.warmupAdvice.description)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .padding(.bottom, 4)
+
+                    let muscleGroups = exerciseEntries.map { $0.exercise.muscleGroup }
+                    ForEach(WarmupCatalog.forMuscleGroups(muscleGroups)) { section in
+                        WarmupSectionView(section: section)
+                            .padding(.top, 4)
+                    }
+
+                    Text("Other tips")
+                        .font(.caption.bold())
+                        .foregroundColor(.secondary)
+                        .padding(.top, 8)
+                    ForEach(guidance.detailedTips, id: \.self) { tip in
+                        HStack(alignment: .top, spacing: 6) {
+                            Text("•").font(.caption)
+                            Text(tip).font(.caption).foregroundColor(.secondary)
+                        }
+                    }
+
+                    if guidance.intensityModifier < 1.0 {
+                        Text("Suggested intensity: \(Int(guidance.intensityModifier * 100))% of usual weight")
+                            .font(.caption.bold())
+                            .foregroundColor(.accentColor)
+                            .padding(.top, 4)
+                    }
+
+                    Button("Skip warmup") { warmupDismissed = true }
+                        .font(.caption)
+                        .padding(.top, 8)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: guidance.timeOfDay.icon)
+                            .foregroundColor(.accentColor)
+                        Text(guidance.tip)
+                            .font(.subheadline.bold())
+                        Spacer()
+                        Button {
+                            warmupDismissed = true
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
+            }
+            .listRowBackground(Color.fitSurfaceLow)
+            }
 
-                // Time-of-day guidance banner (with warmup recommendations).
-                // Hidden entirely once the user dismisses it for this workout.
-                if !warmupDismissed {
+            ForEach($exerciseEntries) { $entry in
                 Section {
-                    DisclosureGroup(isExpanded: $showTips) {
-                        Text(guidance.warmupAdvice.description)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .padding(.bottom, 4)
-
-                        let muscleGroups = exerciseEntries.map { $0.exercise.muscleGroup }
-                        ForEach(WarmupCatalog.forMuscleGroups(muscleGroups)) { section in
-                            WarmupSectionView(section: section)
-                                .padding(.top, 4)
+                    // Accordion: only the active exercise shows its body.
+                    // Order: chips, target, (how-to when opened), sets, footer —
+                    // so the set rows are on screen without scrolling.
+                    if expandedExerciseID == entry.id {
+                        exerciseControls($entry)
+                        if howToExpanded.contains(entry.id) {
+                            HowToSection(exerciseName: entry.exercise.name)
                         }
-
-                        Text("Other tips")
-                            .font(.caption.bold())
-                            .foregroundColor(.secondary)
-                            .padding(.top, 8)
-                        ForEach(guidance.detailedTips, id: \.self) { tip in
-                            HStack(alignment: .top, spacing: 6) {
-                                Text("•").font(.caption)
-                                Text(tip).font(.caption).foregroundColor(.secondary)
-                            }
-                        }
-
-                        if guidance.intensityModifier < 1.0 {
-                            Text("Suggested intensity: \(Int(guidance.intensityModifier * 100))% of usual weight")
-                                .font(.caption.bold())
-                                .foregroundColor(.accentColor)
-                                .padding(.top, 4)
-                        }
-
-                        Button("Skip warmup") { warmupDismissed = true }
-                            .font(.caption)
-                            .padding(.top, 8)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: guidance.timeOfDay.icon)
-                                .foregroundColor(.accentColor)
-                            Text(guidance.tip)
-                                .font(.subheadline.bold())
-                            Spacer()
-                            Button {
-                                warmupDismissed = true
-                            } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                            .buttonStyle(.plain)
-                        }
+                        setRows($entry)
+                        cardFooter($entry)
                     }
+                } header: {
+                    exerciseHeader(entry)
                 }
                 .listRowBackground(Color.fitSurfaceLow)
-                }
-
-                ForEach($exerciseEntries) { $entry in
-                    Section {
-                        // Accordion: only render the set inputs / form / add-set
-                        // button when this exercise is the active one. The header
-                        // stays visible so the user can tap to expand a collapsed
-                        // exercise or use the action buttons.
-                        if expandedExerciseID == entry.id {
-                            // Rest length and the carry-over note for this exercise.
-                            exerciseControls($entry)
-
-                            // How-to text — pulled from the bundled
-                            // free-exercise-db dataset first, then hand-written
-                            // fallbacks for entries the open DB doesn't cover.
-                            if let description = ExerciseDescriptions.text(for: entry.exercise.name) {
-                                Text(description)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                            }
-                            let hasForm = !ExerciseImageService.getImageURLs(for: entry.exercise.name).isEmpty
-                            if hasForm {
-                                Button {
-                                    if formExpanded.contains(entry.id) {
-                                        formExpanded.remove(entry.id)
-                                    } else {
-                                        formExpanded.insert(entry.id)
-                                    }
-                                } label: {
-                                    Label(
-                                        formExpanded.contains(entry.id) ? "Hide form" : "View form",
-                                        systemImage: "photo"
-                                    )
-                                    .font(.caption)
-                                }
-                                if formExpanded.contains(entry.id) {
-                                    ExerciseImageGalleryView(exerciseName: entry.exercise.name)
-                                        .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
-                                }
-                            }
-
-                            ForEach($entry.sets) { $set in
-                                SetRowView(
-                                    set: $set,
-                                    index: entry.sets.firstIndex(where: { $0.id == set.id }) ?? 0,
-                                    mode: entry.mode,
-                                    previousSets: entry.previousSets,
-                                    weightUnit: weightUnit,
-                                    onCompleted: { autoStartRestTimer(for: entry) }
-                                )
-                            }
-                            .onDelete { indices in entry.sets.remove(atOffsets: indices) }
-
-                            // Footer: Add set on the left, Done / Reopen on the right.
-                            HStack {
-                                Button {
-                                    entry.sets.append(SetEntry())
-                                } label: {
-                                    Label("Add set", systemImage: "plus")
-                                        .font(.subheadline.weight(.semibold))
-                                }
-                                .buttonStyle(.plain)
-                                .foregroundStyle(Color.fitPrimary)
-                                Spacer()
-                                Button {
-                                    toggleFinished(entry.id)
-                                } label: {
-                                    Label(entry.isFinished ? "Reopen" : "Done",
-                                          systemImage: entry.isFinished ? "arrow.counterclockwise" : "checkmark.circle.fill")
-                                        .font(.subheadline.weight(.semibold))
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 7)
-                                        .background(entry.isFinished ? Color.fitSurfaceHigh : Color.fitPrimary)
-                                        .foregroundStyle(entry.isFinished ? Color.primary : Color.fitOnPrimary)
-                                        .clipShape(Capsule())
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    } header: {
-                        HStack {
-                            // Tappable title area — toggles expansion. Wrapped
-                            // in a plain Button so it doesn't visually conflict
-                            // with the action buttons to the right.
-                            Button {
-                                if expandedExerciseID == entry.id {
-                                    expandedExerciseID = nil
-                                } else {
-                                    expandedExerciseID = entry.id
-                                }
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Image(systemName: entry.isFinished ? "checkmark.circle.fill" : "dumbbell.fill")
-                                        .font(.subheadline)
-                                        .foregroundStyle(entry.isFinished ? Color.fitPrimary : Color.fitOnSurfaceVariant)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(entry.exercise.name)
-                                            .font(.subheadline.bold())
-                                            .foregroundStyle(entry.isFinished ? Color.fitOnSurfaceVariant : Color.primary)
-                                        HStack(spacing: 6) {
-                                            Text(entry.exercise.muscleGroup.displayName)
-                                                .font(.caption).opacity(0.6)
-                                            if let symbol = entry.mode.symbol {
-                                                Image(systemName: symbol)
-                                                    .font(.caption2)
-                                                    .foregroundStyle(Color.fitOnSurfaceVariant)
-                                                    .accessibilityLabel(entry.mode.displayName)
-                                            }
-                                            if !entry.workingSets.isEmpty {
-                                                Text("\(entry.completedWorkingSets)/\(entry.workingSets.count) sets")
-                                                    .font(.caption).opacity(0.6)
-                                            }
-                                            if entry.supersetGroup != nil {
-                                                SupersetBadge()
-                                            }
-                                            if entry.isFinished {
-                                                DonePill()
-                                            }
-                                        }
-                                    }
-                                    Image(systemName: expandedExerciseID == entry.id ? "chevron.down" : "chevron.right")
-                                        .font(.caption2)
-                                        .foregroundColor(.secondary)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            Button { swapTarget = SwapTarget(id: entry.id) } label: {
-                                Image(systemName: "arrow.left.arrow.right")
-                                    .font(.caption)
-                                    .foregroundColor(.accentColor)
-                            }
-                            .accessibilityLabel("Swap exercise")
-                            if shouldShowSupersetButton(for: entry) {
-                                Button { toggleSuperset(for: entry.id) } label: {
-                                    Image(systemName: entry.supersetGroup != nil ? "link.circle.fill" : "link")
-                                        .font(.caption)
-                                        .foregroundColor(.accentColor)
-                                }
-                                .accessibilityLabel(entry.supersetGroup != nil ? "Remove from superset" : "Group with previous as superset")
-                            }
-                            Button(role: .destructive) {
-                                exerciseEntries.removeAll { $0.id == entry.id }
-                            } label: {
-                                Image(systemName: "trash").font(.caption)
-                            }
-                        }
-                        .textCase(nil)
-                    }
-                    .listRowBackground(Color.fitSurfaceLow)
-                }
-
-                // Breathing room above the bottom action bar.
-                Section { Color.clear.frame(height: 56).listRowBackground(Color.clear) }
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(Color.fitBackground)
-            .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom) {
-                HStack(spacing: 10) {
-                    Button { showExercisePicker = true } label: {
-                        Label("Add exercise", systemImage: "plus")
-                    }
-                    .buttonStyle(TonalButtonStyle())
-                    Button { showFinishAlert = true } label: {
-                        Label("Finish", systemImage: "flag.checkered")
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                }
-                .padding(.horizontal, Fit.gutter)
-                .padding(.vertical, 10)
-                .background(Color.fitBackground.opacity(0.96))
+
+            // Breathing room above the bottom action bar.
+            Section { Color.clear.frame(height: 56).listRowBackground(Color.clear) }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.fitBackground)
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var bottomBar: some View {
+        VStack(spacing: 8) {
+            if let undoAction {
+                UndoBar(message: undoAction.message) { performUndo() }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+            if let endsAt = restTimerEndsAt {
+                RestBar(
+                    endsAt: endsAt,
+                    exerciseName: restExerciseName,
+                    onAdjust: { adjustRest(by: $0) },
+                    onSkip: { restTimerEndsAt = nil },
+                    onOpen: { showRestTimer = true }
+                )
+            }
+            HStack(spacing: 10) {
+                Button { showExercisePicker = true } label: {
+                    Label("Add exercise", systemImage: "plus")
+                }
+                .buttonStyle(TonalButtonStyle())
+                Button { showFinishAlert = true } label: {
+                    Label("Finish", systemImage: "flag.checkered")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+            }
+        }
+        .padding(.horizontal, Fit.gutter)
+        .padding(.vertical, 10)
+        .background(Color.fitBackground.opacity(0.96))
+        .animation(.easeInOut(duration: 0.2), value: undoToken)
+    }
+
+    private func chrome<V: View>(_ content: V) -> some View {
+        content
             .navigationTitle(routine?.name ?? "Workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -415,18 +352,17 @@ struct ActiveWorkoutView: View {
                     Button("Discard") { showDiscardAlert = true }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
+                    // The countdown itself lives in the docked rest bar.
                     Button { showRestTimer = true } label: {
-                        if let endsAt = restTimerEndsAt {
-                            TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
-                                Text(formatRemaining(from: ctx.date, until: endsAt))
-                                    .font(.caption.bold())
-                                    .monospacedDigit()
-                            }
-                        } else {
-                            Image(systemName: "timer")
-                        }
+                        Image(systemName: restTimerEndsAt == nil ? "timer" : "timer.circle.fill")
                     }
                     .accessibilityLabel("Rest timer")
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Next") { advanceFocus() }
+                    Button("Done") { focusedField = nil }
+                        .fontWeight(.semibold)
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { showPlateCalc = true } label: {
@@ -435,7 +371,11 @@ struct ActiveWorkoutView: View {
                     .accessibilityLabel("Plate calculator")
                 }
             }
-            .onAppear { startWorkout() }
+            .onAppear {
+                startWorkout()
+                UIApplication.shared.isIdleTimerDisabled = keepScreenAwake
+            }
+            .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
             // Mirror every change to the draft store so a background kill
             // between sets loses nothing.
             .onChange(of: exerciseEntries) { _, _ in persistDraft() }
@@ -452,7 +392,14 @@ struct ActiveWorkoutView: View {
                 }
                 guard !Task.isCancelled else { return }
                 playRestTimerEndAlert()
+                // Leave "0:00" up briefly, then retire the rest bar.
+                try? await Task.sleep(for: .seconds(3))
+                if !Task.isCancelled, restTimerEndsAt == endsAt { restTimerEndsAt = nil }
             }
+    }
+
+    private func sheets<V: View>(_ content: V) -> some View {
+        content
             .sheet(isPresented: $showExercisePicker) { exercisePickerSheet }
             .sheet(isPresented: $showRestTimer) {
                 RestTimerSheet(endsAt: $restTimerEndsAt)
@@ -492,13 +439,24 @@ struct ActiveWorkoutView: View {
                     RestTimerNotifier.shared.cancel()
                 }
             }
-            .alert("Finish Workout?", isPresented: $showFinishAlert) {
-                Button("Save") { finishWorkout() }
-                Button("Cancel", role: .cancel) {}
+    }
+
+    private func alerts<V: View>(_ content: V) -> some View {
+        content
+            .alert(finishCounts.total == 0 ? "Nothing to save" : "Finish workout?", isPresented: $showFinishAlert) {
+                finishButtons
             } message: {
-                Text(loggedSetCount == 0
-                     ? "No sets were logged, so nothing will be saved."
-                     : "Save \(loggedSetCount) set(s) across \(exerciseEntries.count) exercise(s)?")
+                Text(finishMessage)
+            }
+            .alert(
+                "Remove \(removeTarget?.name ?? "exercise")?",
+                isPresented: Binding(get: { removeTarget != nil }, set: { if !$0 { removeTarget = nil } }),
+                presenting: removeTarget
+            ) { target in
+                Button("Remove", role: .destructive) { removeExercise(target.id) }
+                Button("Cancel", role: .cancel) {}
+            } message: { target in
+                Text("Its \(Self.plural(target.tickedSets, "logged set")) will be removed.")
             }
             .alert("Discard Workout?", isPresented: $showDiscardAlert) {
                 Button("Discard", role: .destructive) { discardWorkout() }
@@ -516,7 +474,6 @@ struct ActiveWorkoutView: View {
                 )
                 .presentationBackground(.clear)
             }
-        }
     }
 
     private var exercisePickerSheet: some View {
@@ -584,6 +541,7 @@ struct ActiveWorkoutView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Exercise note")
+                howToChip(entry.wrappedValue.id)
                 Spacer(minLength: 0)
             }
             if progressionTargets, let target = entry.wrappedValue.progression {
@@ -646,6 +604,278 @@ struct ActiveWorkoutView: View {
         }
         return entry
     }
+
+    /// "How to" toggle chip: opens the cue points and form images.
+    private func howToChip(_ id: UUID) -> some View {
+        let open = howToExpanded.contains(id)
+        return Button {
+            if open { howToExpanded.remove(id) } else { howToExpanded.insert(id) }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: open ? "chevron.up" : "list.bullet").font(.caption2.weight(.semibold))
+                Text("How to").font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(open ? Color.fitOnPrimary : Color.primary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(open ? Color.fitPrimary : Color.fitSurfaceHigh)
+            .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(open ? "Hide how-to" : "Show how-to")
+    }
+
+    // MARK: - Card pieces
+
+    @ViewBuilder
+    private func setRows(_ entry: Binding<ExerciseEntry>) -> some View {
+        let value = entry.wrappedValue
+        let bodyweight = value.mode == .weightReps
+            && (value.exercise.equipment == .bodyweight || value.exercise.equipment == .pullUpBar)
+        ForEach(entry.sets) { $set in
+            SetRowView(
+                set: $set,
+                index: value.sets.firstIndex(where: { $0.id == set.id }) ?? 0,
+                mode: value.mode,
+                weightPlaceholder: bodyweight ? "BW" : weightUnit,
+                previousSets: value.previousSets,
+                weightUnit: weightUnit,
+                focus: $focusedField,
+                onCompleted: { autoStartRestTimer(for: value) },
+                onDelete: { deleteSet(set.id, in: value.id) }
+            )
+        }
+        .onDelete { indices in
+            if let first = indices.first, value.sets.indices.contains(first) {
+                deleteSet(value.sets[first].id, in: value.id)
+            }
+        }
+    }
+
+    /// Add set on the left, Done / Reopen on the right.
+    private func cardFooter(_ entry: Binding<ExerciseEntry>) -> some View {
+        let finished = entry.wrappedValue.isFinished
+        let id = entry.wrappedValue.id
+        return HStack {
+            Button {
+                entry.wrappedValue.sets.append(.copying(entry.wrappedValue.sets.last))
+            } label: {
+                Label("Add set", systemImage: "plus")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.fitPrimary)
+            Spacer()
+            Button {
+                toggleFinished(id)
+            } label: {
+                Label(finished ? "Reopen" : "Done",
+                      systemImage: finished ? "arrow.counterclockwise" : "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .background(finished ? Color.fitSurfaceHigh : Color.fitPrimary)
+                    .foregroundStyle(finished ? Color.primary : Color.fitOnPrimary)
+                    .clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// Title (tap to expand/collapse) plus one overflow menu for the rarely
+    /// used and destructive actions, so nothing dangerous sits next to the title.
+    private func exerciseHeader(_ entry: ExerciseEntry) -> some View {
+        let expanded = expandedExerciseID == entry.id
+        return HStack(spacing: 4) {
+            Button {
+                expandedExerciseID = expanded ? nil : entry.id
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: entry.isFinished ? "checkmark.circle.fill" : "dumbbell.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(entry.isFinished ? Color.fitPrimary : Color.fitOnSurfaceVariant)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.exercise.name)
+                            .font(.subheadline.bold())
+                            .foregroundStyle(entry.isFinished ? Color.fitOnSurfaceVariant : Color.primary)
+                        HStack(spacing: 6) {
+                            Text(entry.exercise.muscleGroup.displayName)
+                                .font(.caption).opacity(0.6)
+                            if let symbol = entry.mode.symbol {
+                                Image(systemName: symbol)
+                                    .font(.caption2)
+                                    .foregroundStyle(Color.fitOnSurfaceVariant)
+                                    .accessibilityLabel(entry.mode.displayName)
+                            }
+                            if !entry.workingSets.isEmpty {
+                                Text("\(entry.completedWorkingSets)/\(entry.workingSets.count) sets")
+                                    .font(.caption).opacity(0.6)
+                            }
+                            if entry.supersetGroup != nil { SupersetBadge() }
+                            if entry.isFinished { DonePill() }
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Menu {
+                Button { swapTarget = SwapTarget(id: entry.id) } label: {
+                    Label("Swap exercise", systemImage: "arrow.left.arrow.right")
+                }
+                if shouldShowSupersetButton(for: entry) {
+                    Button { toggleSuperset(for: entry.id) } label: {
+                        Label(entry.supersetGroup != nil ? "Remove from superset" : "Superset with previous",
+                              systemImage: "link")
+                    }
+                }
+                Divider()
+                Button(role: .destructive) { requestRemoveExercise(entry) } label: {
+                    Label("Remove exercise", systemImage: "trash")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.fitOnSurfaceVariant)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("More actions for \(entry.exercise.name)")
+        }
+        .textCase(nil)
+    }
+
+    // MARK: - Remove / undo
+
+    /// Exercises with ticked sets ask first; either way Undo is offered after.
+    private func requestRemoveExercise(_ entry: ExerciseEntry) {
+        let ticked = entry.sets.filter(\.isCompleted).count
+        if ticked > 0 {
+            removeTarget = RemoveTarget(id: entry.id, name: entry.exercise.name, tickedSets: ticked)
+        } else {
+            removeExercise(entry.id)
+        }
+    }
+
+    private func removeExercise(_ id: UUID) {
+        guard let index = exerciseEntries.firstIndex(where: { $0.id == id }) else { return }
+        let removed = exerciseEntries.remove(at: index)
+        offerUndo(.exercise(removed, index: index))
+    }
+
+    private func deleteSet(_ setID: UUID, in exerciseID: UUID) {
+        guard let e = exerciseEntries.firstIndex(where: { $0.id == exerciseID }),
+              let i = exerciseEntries[e].sets.firstIndex(where: { $0.id == setID }) else { return }
+        let removed = exerciseEntries[e].sets.remove(at: i)
+        offerUndo(.set(removed, exerciseID: exerciseID, index: i))
+    }
+
+    private func offerUndo(_ action: UndoAction) {
+        let token = UUID()
+        undoAction = action
+        undoToken = token
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(5))
+            if undoToken == token { undoAction = nil; undoToken = UUID() }
+        }
+    }
+
+    private func performUndo() {
+        guard let action = undoAction else { return }
+        switch action {
+        case .exercise(let entry, let index):
+            exerciseEntries.insert(entry, at: min(index, exerciseEntries.count))
+            expandedExerciseID = entry.id
+        case .set(let set, let exerciseID, let index):
+            if let e = exerciseEntries.firstIndex(where: { $0.id == exerciseID }) {
+                exerciseEntries[e].sets.insert(set, at: min(index, exerciseEntries[e].sets.count))
+            }
+        }
+        undoAction = nil
+        undoToken = UUID()
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    // MARK: - Rest bar / keyboard
+
+    /// ±15 s from the rest bar. Dropping below zero just ends the rest quietly.
+    private func adjustRest(by seconds: Int) {
+        guard let endsAt = restTimerEndsAt else { return }
+        let next = endsAt.addingTimeInterval(TimeInterval(seconds))
+        restTimerEndsAt = next.timeIntervalSinceNow > 0 ? next : nil
+    }
+
+    /// Keyboard "Next": weight → reps → … → first field of the next set row.
+    private func advanceFocus() {
+        guard let current = focusedField,
+              let entry = exerciseEntries.first(where: { $0.sets.contains { $0.id == current.set } }) else {
+            focusedField = nil
+            return
+        }
+        let order = entry.sets.flatMap { set in
+            Self.fields(for: entry.mode).map { FieldID(set: set.id, field: $0) }
+        }
+        if let i = order.firstIndex(of: current), i + 1 < order.count {
+            focusedField = order[i + 1]
+        } else {
+            focusedField = nil
+        }
+    }
+
+    // MARK: - Finish
+
+    /// Rows that can be saved, split by whether the user ticked them.
+    private var finishCounts: (ticked: Int, unticked: Int, exercises: Int, total: Int) {
+        var ticked = 0, unticked = 0, exercises = 0
+        for entry in exerciseEntries {
+            let valid = entry.sets.filter { $0.isValid(for: entry.mode) }
+            let t = valid.filter(\.isCompleted).count
+            ticked += t
+            unticked += valid.count - t
+            if t > 0 { exercises += 1 }
+        }
+        return (ticked, unticked, exercises, ticked + unticked)
+    }
+
+    private var finishMessage: String {
+        let c = finishCounts
+        if c.total == 0 { return "No sets have numbers yet." }
+        if c.unticked == 0 {
+            return "Save \(Self.plural(c.ticked, "set")) across \(Self.plural(c.exercises, "exercise"))?"
+        }
+        if c.ticked == 0 {
+            return "No sets are ticked, but \(c.unticked) \(c.unticked == 1 ? "has" : "have") numbers."
+        }
+        return "\(Self.plural(c.ticked, "set")) \(c.ticked == 1 ? "is" : "are") ticked. \(c.unticked) more \(c.unticked == 1 ? "has" : "have") numbers but \(c.unticked == 1 ? "isn't" : "aren't") ticked."
+    }
+
+    @ViewBuilder
+    private var finishButtons: some View {
+        let c = finishCounts
+        if c.total == 0 {
+            Button("Discard workout", role: .destructive) { discardWorkout() }
+            Button("Keep going", role: .cancel) {}
+        } else if c.unticked == 0 {
+            Button("Save") { finishWorkout(includeUnticked: false) }
+            Button("Cancel", role: .cancel) {}
+        } else if c.ticked == 0 {
+            Button("Save all \(c.unticked)") { finishWorkout(includeUnticked: true) }
+            Button("Keep going", role: .cancel) {}
+        } else {
+            Button("Save ticked only") { finishWorkout(includeUnticked: false) }
+            Button("Save all \(c.total)") { finishWorkout(includeUnticked: true) }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    static func plural(_ n: Int, _ noun: String) -> String { "\(n) \(noun)\(n == 1 ? "" : "s")" }
 
     // MARK: - Lifecycle
 
@@ -758,7 +988,7 @@ struct ActiveWorkoutView: View {
         }
     }
 
-    private func finishWorkout() {
+    private func finishWorkout(includeUnticked: Bool) {
         guard let workout else { return }
         let startDate = workout.startTime
         let isLbs = weightUnit == "lbs"
@@ -767,7 +997,8 @@ struct ActiveWorkoutView: View {
         var names: [String] = []
         for (i, entry) in exerciseEntries.enumerated() {
             let mode = entry.mode
-            let validSets = entry.sets.filter { $0.isValid(for: mode) }
+            // Ticked rows always save; filled-but-unticked rows only when asked.
+            let validSets = entry.sets.filter { $0.isValid(for: mode) && ($0.isCompleted || includeUnticked) }
             guard !validSets.isEmpty else { continue }
             let we = WorkoutExercise(
                 exercise: entry.exercise,
@@ -859,7 +1090,7 @@ struct ActiveWorkoutView: View {
             restSeconds: old.restSeconds,
             targetReps: old.targetReps
         )
-        formExpanded.removeAll() // collapse any open form gallery for the old exercise
+        howToExpanded.removeAll() // collapse the how-to of the old exercise
     }
 
     /// Toggle superset membership for the exercise with [entryId]:
@@ -911,15 +1142,18 @@ private struct SetRowView: View {
     @Binding var set: ActiveWorkoutView.SetEntry
     let index: Int
     let mode: TrackingMode
+    /// "BW" for bodyweight exercises, otherwise the weight unit.
+    let weightPlaceholder: String
     let previousSets: [PreviousSet]
     let weightUnit: String
-    /// Fired when the set flips to completed; the parent starts the rest timer.
+    var focus: FocusState<ActiveWorkoutView.FieldID?>.Binding
+    /// Fired when a non-warm-up set is ticked; the parent starts the rest timer.
     let onCompleted: () -> Void
+    let onDelete: () -> Void
 
-    /// Auto-toggle "completed" the first time the user fills in every field
-    /// the mode needs for a non-warmup set. Never auto-toggles back off — the
-    /// user unticks manually via the completion button.
-    private var canAutoComplete: Bool { self.set.canAutoComplete(for: mode) }
+    /// A row can be ticked once every field its mode needs is filled in.
+    /// Nothing ticks by itself: filling a row is not the same as doing it.
+    private var isValid: Bool { self.set.isValid(for: mode) }
 
     private var previous: PreviousSet? {
         index < previousSets.count ? previousSets[index] : nil
@@ -927,76 +1161,204 @@ private struct SetRowView: View {
 
     private var distanceUnit: DistanceUnits.Unit { DistanceUnits.unit(for: mode, weightUnit: weightUnit) }
 
+    private func fieldID(_ field: ActiveWorkoutView.FieldID.Field) -> ActiveWorkoutView.FieldID {
+        ActiveWorkoutView.FieldID(set: self.set.id, field: field)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                SetCompleteButton(
-                    isCompleted: set.isCompleted,
-                    isWarmup: set.isWarmup,
-                    canBeComplete: canAutoComplete
-                ) {
-                    set.isCompleted.toggle()
-                }
-                SetTypeBadge(number: index + 1, setType: $set.setType)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                SetTypeBadge(number: index + 1, setType: $set.setType, onDelete: onDelete)
                 if mode.usesWeight {
-                    SetField(placeholder: weightUnit, text: $set.weight, keyboard: .decimalPad)
+                    SetField(placeholder: weightPlaceholder, text: $set.weight, keyboard: .decimalPad)
+                        .focused(focus, equals: fieldID(.weight))
                 }
                 if mode.usesReps {
                     SetField(placeholder: "Reps", text: $set.reps, keyboard: .numberPad)
+                        .focused(focus, equals: fieldID(.reps))
                 }
                 if mode.usesDuration {
                     SetField(placeholder: "m:ss", text: $set.duration, keyboard: .numbersAndPunctuation)
+                        .focused(focus, equals: fieldID(.duration))
                 }
                 if mode.usesDistance {
                     SetField(placeholder: distanceUnit.rawValue, text: $set.distance, keyboard: .decimalPad)
+                        .focused(focus, equals: fieldID(.distance))
                 }
+                SetCompleteButton(isCompleted: self.set.isCompleted, canBeComplete: isValid) { toggleComplete() }
             }
-            // Ghost of last session's matching set, until the user types.
-            if let prev = previous, set.isBlank(for: mode) {
+            // Last session's matching set. Stays put once the row is filled so
+            // rows don't jump; tapping it (re)fills the fields. It never ticks.
+            if let prev = previous {
                 let hint = LastSessionLookup.hint(prev, mode: mode, unit: weightUnit)
-                Button {
-                    if mode.usesWeight { set.weight = LastSessionLookup.weightText(prev.weightKg, unit: weightUnit) }
-                    if mode.usesReps { set.reps = String(prev.reps) }
-                    if mode.usesDuration, let d = prev.durationSeconds { set.duration = DurationFormat.format(d) }
-                    if mode.usesDistance, let m = prev.distanceMeters {
-                        set.distance = DistanceUnits.valueText(m, unit: distanceUnit)
-                    }
-                } label: {
+                Button { fill(from: prev) } label: {
                     Text(hint)
-                        .font(.caption2.weight(.semibold))
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(Color.fitOnSurfaceVariant)
+                        .frame(minHeight: 28)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.leading, 32)
+                .padding(.leading, 50)
                 .accessibilityLabel("Use last session's \(hint)")
             }
-            if !set.isWarmup {
+            if !self.set.isWarmup {
                 RpeRow(rpe: $set.rpe)
             }
         }
-        .padding(.vertical, 4)
-        .padding(.horizontal, 6)
-        .background(set.isCompleted ? Color.fitTrackSuccess.opacity(0.15) : Color.clear)
+        .padding(.vertical, 2)
+        .padding(.horizontal, 2)
+        .background(self.set.isCompleted ? Color.fitTrackSuccess.opacity(0.15) : Color.clear)
         .cornerRadius(8)
-        .animation(.easeInOut(duration: 0.22), value: set.isCompleted)
-        .onChange(of: set.setType) { _, type in
-            // Warm-ups carry no RPE or completion.
-            if type == .warmup {
-                set.rpe = nil
-                set.isCompleted = false
+        .animation(.easeInOut(duration: 0.22), value: self.set.isCompleted)
+        .onChange(of: self.set.setType) { _, type in
+            // Warm-ups carry no RPE.
+            if type == .warmup { self.set.rpe = nil }
+        }
+        .onChange(of: isValid) { _, valid in
+            // Clearing a field un-ticks the row; nothing ever ticks itself.
+            if !valid && self.set.isCompleted { self.set.isCompleted = false }
+        }
+    }
+
+    private func toggleComplete() {
+        guard isValid else {
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            return
+        }
+        self.set.isCompleted.toggle()
+        if self.set.isCompleted {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            if !self.set.isWarmup { onCompleted() }
+        }
+    }
+
+    private func fill(from prev: PreviousSet) {
+        if mode.usesWeight {
+            // A bodyweight set last time stays blank ("BW") rather than "0".
+            self.set.weight = prev.weightKg > 0 ? LastSessionLookup.weightText(prev.weightKg, unit: weightUnit) : ""
+        }
+        if mode.usesReps { self.set.reps = String(prev.reps) }
+        if mode.usesDuration, let d = prev.durationSeconds { self.set.duration = DurationFormat.format(d) }
+        if mode.usesDistance, let m = prev.distanceMeters {
+            self.set.distance = DistanceUnits.valueText(m, unit: distanceUnit)
+        }
+    }
+}
+
+// MARK: - How to
+
+/// Short cue points plus the form images, shown only when the user opens
+/// "How to" on an exercise card.
+private struct HowToSection: View {
+    let exerciseName: String
+
+    var body: some View {
+        let points = ExerciseCues.points(for: exerciseName)
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(points.enumerated()), id: \.offset) { _, point in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("•").font(.subheadline.weight(.bold)).foregroundStyle(Color.fitPrimary)
+                    Text(point).font(.subheadline)
+                }
+            }
+            if points.isEmpty {
+                Text("No how-to for this exercise yet.")
+                    .font(.caption).foregroundStyle(Color.fitOnSurfaceVariant)
+            }
+            if !ExerciseImageService.getImageURLs(for: exerciseName).isEmpty {
+                ExerciseImageGalleryView(exerciseName: exerciseName)
+                    .padding(.top, 4)
             }
         }
-        .onChange(of: canAutoComplete) { _, can in
-            if can && !set.isCompleted {
-                set.isCompleted = true
+        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+    }
+}
+
+// MARK: - Rest bar / undo bar
+
+/// Docked above the bottom buttons while resting: big countdown in thumb
+/// reach with −15 / +15 / Skip. Tapping the time opens the presets sheet.
+private struct RestBar: View {
+    let endsAt: Date
+    let exerciseName: String?
+    let onAdjust: (Int) -> Void
+    let onSkip: () -> Void
+    let onOpen: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: onOpen) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(exerciseName.map { "Rest · \($0)" } ?? "Rest")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color.fitOnSurfaceVariant)
+                        .lineLimit(1)
+                    TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
+                        Text(formatRemaining(from: ctx.date, until: endsAt))
+                            .font(.title2.weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.primary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-        }
-        .onChange(of: set.isCompleted) { wasComplete, nowComplete in
-            if nowComplete && !wasComplete {
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                onCompleted()
+            .buttonStyle(.plain)
+            .accessibilityLabel("Rest timer, open presets")
+            restButton("−15") { onAdjust(-15) }
+                .accessibilityLabel("15 seconds less rest")
+            restButton("+15") { onAdjust(15) }
+                .accessibilityLabel("15 seconds more rest")
+            Button(action: onSkip) {
+                Text("Skip")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minWidth: 56, minHeight: 44)
+                    .background(Color.fitPrimary)
+                    .foregroundStyle(Color.fitOnPrimary)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Skip rest")
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(Color.fitSurfaceLow)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.fitOutline, lineWidth: 1))
+    }
+
+    private func restButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .frame(minWidth: 48, minHeight: 44)
+                .background(Color.fitSurfaceHigh)
+                .foregroundStyle(Color.primary)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// "Bench Press removed · Undo", shown for a few seconds after a removal.
+private struct UndoBar: View {
+    let message: String
+    let onUndo: () -> Void
+
+    var body: some View {
+        HStack {
+            Text(message).font(.subheadline).lineLimit(1)
+            Spacer()
+            Button("Undo", action: onUndo)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Color.fitPrimary)
+                .frame(minWidth: 56, minHeight: 44)
+        }
+        .padding(.horizontal, 14)
+        .background(Color.fitSurfaceHigh)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -1169,12 +1531,11 @@ private struct WarmupSectionView: View {
 
 // MARK: - RPE row + superset badge
 
-/// Leading completion indicator on each set row. Circle outline when not
-/// done, filled checkmark when done. Disabled on warmup rows (warmups don't
-/// have a "completed" state). Mirrors Android's `SetCompleteButton`.
+/// Trailing completion check on each set row: a 28 pt circle inside a
+/// 44 pt target. Tapping an incomplete row that isn't filled in does nothing
+/// (the row view gives a warning haptic). Mirrors Android's `SetCompleteButton`.
 private struct SetCompleteButton: View {
     let isCompleted: Bool
-    let isWarmup: Bool
     let canBeComplete: Bool
     let onTap: () -> Void
 
@@ -1182,27 +1543,28 @@ private struct SetCompleteButton: View {
         Button(action: onTap) {
             ZStack {
                 Circle()
-                    .stroke(strokeColor, lineWidth: 1.5)
-                    .frame(width: 22, height: 22)
+                    .stroke(strokeColor, lineWidth: 2)
+                    .frame(width: 28, height: 28)
                 if isCompleted {
-                    Circle().fill(Color.fitTrackSuccess).frame(width: 22, height: 22)
+                    Circle().fill(Color.fitTrackSuccess).frame(width: 28, height: 28)
                     Image(systemName: "checkmark")
-                        .font(.caption2.bold())
+                        .font(.footnote.bold())
                         .foregroundColor(.white)
                 }
             }
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
             .animation(.easeInOut(duration: 0.18), value: isCompleted)
         }
         .buttonStyle(.plain)
-        .disabled(isWarmup)
         .accessibilityLabel(isCompleted ? "Mark set incomplete" : "Mark set complete")
+        .accessibilityHint(canBeComplete || isCompleted ? "" : "Fill in the set first")
     }
 
     private var strokeColor: Color {
         if isCompleted { return .fitTrackSuccess }
-        if isWarmup { return .gray.opacity(0.25) }
-        if canBeComplete { return .fitTrackSuccess.opacity(0.6) }
-        return .gray.opacity(0.5)
+        if canBeComplete { return .fitTrackSuccess.opacity(0.8) }
+        return .gray.opacity(0.45)
     }
 }
 
@@ -1219,8 +1581,8 @@ private struct RpeRow: View {
             ForEach(Self.values, id: \.self) { value in
                 Button { rpe = (rpe == value ? nil : value) } label: {
                     Text("\(value)")
-                        .font(.caption.bold())
-                        .frame(width: 32, height: 24)
+                        .font(.footnote.bold())
+                        .frame(width: 40, height: 32)
                         .background(rpe == value ? Color.accentColor : Color(.tertiarySystemBackground))
                         .foregroundColor(rpe == value ? .white : .primary)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
@@ -1229,7 +1591,8 @@ private struct RpeRow: View {
             }
             Spacer()
         }
-        .padding(.leading, 32)
+        .padding(.leading, 50)
+        .accessibilityElement(children: .contain)
     }
 }
 

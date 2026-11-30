@@ -48,7 +48,9 @@ struct LogPastWorkoutView: View {
         func isValid(for mode: TrackingMode) -> Bool {
             switch mode {
             case .weightReps:
-                return (Int(reps) ?? 0) > 0 && Double(weight) != nil
+                // Blank weight = bodyweight, stored as 0.
+                let weightOK = weight.trimmingCharacters(in: .whitespaces).isEmpty || (Double(weight) ?? -1) >= 0
+                return (Int(reps) ?? 0) > 0 && weightOK
             default:
                 if mode.usesWeight && (Double(weight) ?? 0) <= 0 { return false }
                 if mode.usesDuration && (DurationFormat.parse(duration) ?? 0) <= 0 { return false }

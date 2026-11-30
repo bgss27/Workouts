@@ -145,7 +145,8 @@ fun WorkoutDetailScreen(
                                 )
                                 if (mode == TrackingMode.WEIGHT_REPS) {
                                     Text(
-                                        text = WeightUnits.format(set.weightKg, unit),
+                                        // Bodyweight sets are stored at 0 kg.
+                                        text = if (set.weightKg <= 0.0) "BW" else WeightUnits.format(set.weightKg, unit),
                                         style = MaterialTheme.typography.bodySmall,
                                         modifier = Modifier.weight(1f)
                                     )

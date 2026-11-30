@@ -273,7 +273,7 @@ private fun PastExerciseCard(
                         OutlinedTextField(
                             value = set.weight,
                             onValueChange = { v -> onUpdateSet(set.id) { it.copy(weight = v) } },
-                            placeholder = { Text(weightUnit) },
+                            placeholder = { Text(if (entry.exercise.usesBodyweightPlaceholder) "BW" else weightUnit) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.weight(1f),

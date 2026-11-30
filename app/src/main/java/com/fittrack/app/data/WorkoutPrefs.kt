@@ -14,6 +14,7 @@ object WorkoutPrefs {
     const val KEY_REST_DEFAULT = "rest_default_seconds"
     const val KEY_REST_ALERTS = "rest_alerts_enabled"
     const val KEY_PROGRESSION = "progression_targets_enabled"
+    const val KEY_KEEP_AWAKE = "keep_screen_awake"
     const val DEFAULT_REST_SECONDS = 90
 
     /** Choices offered everywhere a rest length is picked. */
@@ -29,6 +30,10 @@ object WorkoutPrefs {
     /** Show the "Target 62.5 kg × 8" chip in the active workout. */
     val progressionTargets: StateFlow<Boolean> = _progressionTargets
 
+    private val _keepScreenAwake = MutableStateFlow(true)
+    /** Hold the screen on while a workout is open, so sets don't start with an unlock. */
+    val keepScreenAwake: StateFlow<Boolean> = _keepScreenAwake
+
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -37,6 +42,7 @@ object WorkoutPrefs {
         _defaultRestSeconds.value = p.getInt(KEY_REST_DEFAULT, DEFAULT_REST_SECONDS)
         _restAlertsEnabled.value = p.getBoolean(KEY_REST_ALERTS, true)
         _progressionTargets.value = p.getBoolean(KEY_PROGRESSION, true)
+        _keepScreenAwake.value = p.getBoolean(KEY_KEEP_AWAKE, true)
     }
 
     fun defaultRest(context: Context): Int {
@@ -57,6 +63,11 @@ object WorkoutPrefs {
     fun setProgressionTargets(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_PROGRESSION, enabled).apply()
         _progressionTargets.value = enabled
+    }
+
+    fun setKeepScreenAwake(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_KEEP_AWAKE, enabled).apply()
+        _keepScreenAwake.value = enabled
     }
 
     fun setRestAlerts(context: Context, enabled: Boolean) {

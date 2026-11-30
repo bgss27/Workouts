@@ -81,7 +81,7 @@ object DistanceUnits {
 /** One-line descriptions of a logged set, shared by hints, history and detail. */
 object SetFormat {
     /**
-     * "60 kg × 8", "1:30", "40 kg × 1:00", "5.2 km in 28:10", "40 kg × 30 m".
+     * "60 kg × 8", "BW × 10", "1:30", "40 kg × 1:00", "5.2 km in 28:10", "40 kg × 30 m".
      * With [weightWithUnit] false the weight is a bare number ("60 × 8"),
      * which is how the "Prev …" hints read.
      */
@@ -99,7 +99,8 @@ object SetFormat {
         val duration = durationSeconds?.let { DurationFormat.format(it) } ?: "0:00"
         val distance = distanceMeters?.let { DistanceUnits.format(it, DistanceUnits.label(mode, weightUnit)) } ?: "0 m"
         return when (mode) {
-            TrackingMode.WEIGHT_REPS -> "$weight × $reps"
+            // Bodyweight work is logged at 0 kg; show it as such.
+            TrackingMode.WEIGHT_REPS -> if (weightKg <= 0.0) "BW × $reps" else "$weight × $reps"
             TrackingMode.DURATION -> duration
             TrackingMode.WEIGHT_DURATION -> "$weight × $duration"
             TrackingMode.DISTANCE_DURATION -> "$distance in $duration"

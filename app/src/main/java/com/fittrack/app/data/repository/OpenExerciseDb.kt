@@ -105,6 +105,9 @@ object OpenExerciseDb {
         "Tricep Dip" to "Bench_Dips",
     )
 
+    /** Dataset id for a curated app exercise name, when one is mapped. */
+    fun datasetIdFor(exerciseName: String): String? = nameToDatasetId[exerciseName]
+
     /** Dataset ids already represented by a hand-curated catalog entry. */
     fun mappedDatasetIds(): Set<String> = nameToDatasetId.values.toSet()
 

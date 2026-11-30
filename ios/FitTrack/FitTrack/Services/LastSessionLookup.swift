@@ -68,7 +68,7 @@ enum LastSessionLookup {
         let duration = DurationFormat.format(set.durationSeconds ?? 0)
         let distance = DistanceUnits.format(set.distanceMeters ?? 0, unit: DistanceUnits.unit(for: mode, weightUnit: unit))
         switch mode {
-        case .weightReps: return "Prev \(weight) × \(set.reps)"
+        case .weightReps: return set.weightKg > 0 ? "Prev \(weight) × \(set.reps)" : "Prev BW × \(set.reps)"
         case .duration: return "Prev \(duration)"
         case .weightDuration: return "Prev \(weight) × \(duration)"
         case .distanceDuration: return "Prev \(distance) · \(duration)"

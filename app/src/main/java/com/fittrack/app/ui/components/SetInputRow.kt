@@ -10,20 +10,28 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -34,6 +42,17 @@ import com.fittrack.app.data.entity.TrackingMode
 
 private val RPE_VALUES = listOf(6, 7, 8, 9, 10)
 
+/** Minimum touch target for the controls hit many times a session. */
+private val TouchTarget = 48.dp
+
+/**
+ * One set line: type badge, the fields the tracking mode uses, and the
+ * completion check at the trailing edge.
+ *
+ * The row never completes itself. Typing, the "Prev" hint and the progression
+ * chip only fill fields; a set is done when the user taps the check, and the
+ * ViewModel decides whether that tap is allowed.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SetInputRow(
@@ -47,13 +66,14 @@ fun SetInputRow(
     onWeightChange: (String) -> Unit,
     onSetTypeChange: (SetType) -> Unit,
     onRpeChange: (Int?) -> Unit,
-    onCompletedToggle: (Boolean) -> Unit,
+    /** The check was tapped; the owner validates and flips the state. */
+    onCheckTap: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     weightUnit: String = "kg",
-    /** Fires once when a set transitions from incomplete → complete. */
-    onSetCompleted: () -> Unit = {},
-    /** "60 × 8" from the last session for this set index; shown while the row is empty. */
+    /** "BW" on bodyweight movements, otherwise the unit. */
+    weightPlaceholder: String = weightUnit,
+    /** "60 × 8" from the last session for this set index. Stays visible. */
     previousHint: String? = null,
     onFillPrevious: (() -> Unit)? = null,
     /** Which fields this exercise records; drives the visible inputs. */
@@ -62,37 +82,18 @@ fun SetInputRow(
     distance: String = "",
     onDurationChange: (String) -> Unit = {},
     onDistanceChange: (String) -> Unit = {},
+    /** Last row of the exercise: its final field shows Done instead of Next. */
+    isLastRow: Boolean = false,
+    /** Focus handle for this row's first field, so the row above can hand off to it. */
+    firstFieldFocus: FocusRequester? = null,
+    /** First field of the next row; keyboard Next on this row's last field goes there. */
+    nextRowFocus: FocusRequester? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val isWarmup = setType == SetType.WARMUP
-
-    // Auto-mark complete the first time a non-warmup set has every field the
-    // mode uses populated with valid positive numbers. Auto-mark incomplete
-    // if the user clears one of them. Manual toggling via the check circle
-    // still works on top of this.
-    val canBeComplete = SetData(
+    val canComplete = SetData(
         reps = reps, weight = weight, setType = setType, duration = duration, distance = distance,
-    ).canAutoCompleteFor(trackingMode)
-    LaunchedEffect(canBeComplete, isWarmup) {
-        if (canBeComplete && !isCompleted) {
-            onCompletedToggle(true)
-        } else if (!canBeComplete && isCompleted) {
-            // Either the user blanked a field or just toggled the row to warmup
-            // (warmups can't be "completed" in our model).
-            onCompletedToggle(false)
-        }
-    }
-
-    // Fire the haptic + onSetCompleted callback exactly once per false→true
-    // transition (whether auto or manual).
-    var wasCompleted by remember { mutableStateOf(isCompleted) }
-    LaunchedEffect(isCompleted) {
-        if (isCompleted && !wasCompleted) {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onSetCompleted()
-        }
-        wasCompleted = isCompleted
-    }
+    ).isValidFor(trackingMode)
 
     val rowBg by animateColorAsState(
         targetValue = if (isCompleted)
@@ -102,37 +103,62 @@ fun SetInputRow(
         label = "setRowBg",
     )
 
+    // Keyboard "Next" walks weight → reps → time → distance and on to the next
+    // row; only the very last field of the exercise offers "Done". Focus is
+    // moved explicitly so it never lands on the badge, check or RPE chips.
+    val fields = remember(trackingMode) {
+        buildList {
+            if (trackingMode.usesWeight) add(Field.WEIGHT)
+            if (trackingMode.usesReps) add(Field.REPS)
+            if (trackingMode.usesDuration) add(Field.DURATION)
+            if (trackingMode.usesDistance) add(Field.DISTANCE)
+        }
+    }
+    val ownRequesters = remember(trackingMode) { fields.map { FocusRequester() } }
+    val focusManager = LocalFocusManager.current
+    fun requesterFor(field: Field): FocusRequester {
+        val i = fields.indexOf(field)
+        return if (i == 0 && firstFieldFocus != null) firstFieldFocus else ownRequesters[i]
+    }
+    fun imeFor(field: Field): ImeAction =
+        if (isLastRow && field == fields.last()) ImeAction.Done else ImeAction.Next
+    fun advanceFrom(field: Field) {
+        val next = fields.getOrNull(fields.indexOf(field) + 1)
+        when {
+            next != null -> requesterFor(next).requestFocus()
+            nextRowFocus != null -> nextRowFocus.requestFocus()
+            else -> focusManager.clearFocus() // last field: put the keyboard away
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.small)
             .background(rowBg)
-            .padding(horizontal = 4.dp, vertical = 4.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             SetTypeBadge(
                 setNumber = setNumber,
                 setType = setType,
                 isCompleted = isCompleted,
-                onSelect = { type ->
-                    // Switching to warm-up clears RPE and the completed flag
-                    // (warm-ups don't count as completed working sets).
-                    onSetTypeChange(type)
-                },
-                modifier = Modifier.width(28.dp),
+                onSelect = onSetTypeChange,
+                onDelete = onDelete,
             )
 
             if (trackingMode.usesWeight) {
                 CompactNumberField(
                     value = weight,
                     onValueChange = { onWeightChange(it.filter { c -> c.isDigit() || c == '.' }) },
-                    placeholder = weightUnit,
+                    placeholder = weightPlaceholder,
                     keyboardType = KeyboardType.Decimal,
-                    modifier = Modifier.weight(1f),
+                    imeAction = imeFor(Field.WEIGHT),
+                    onImeAction = { advanceFrom(Field.WEIGHT) },
+                    modifier = Modifier.weight(1f).focusRequester(requesterFor(Field.WEIGHT)),
                 )
             }
 
@@ -142,7 +168,9 @@ fun SetInputRow(
                     onValueChange = { onRepsChange(it.filter { c -> c.isDigit() }) },
                     placeholder = "reps",
                     keyboardType = KeyboardType.Number,
-                    modifier = Modifier.weight(1f),
+                    imeAction = imeFor(Field.REPS),
+                    onImeAction = { advanceFrom(Field.REPS) },
+                    modifier = Modifier.weight(1f).focusRequester(requesterFor(Field.REPS)),
                 )
             }
 
@@ -153,7 +181,9 @@ fun SetInputRow(
                     placeholder = "m:ss",
                     // Phone keypad has the colon; plain Number does not.
                     keyboardType = KeyboardType.Phone,
-                    modifier = Modifier.weight(1f),
+                    imeAction = imeFor(Field.DURATION),
+                    onImeAction = { advanceFrom(Field.DURATION) },
+                    modifier = Modifier.weight(1f).focusRequester(requesterFor(Field.DURATION)),
                 )
             }
 
@@ -163,40 +193,44 @@ fun SetInputRow(
                     onValueChange = { onDistanceChange(it.filter { c -> c.isDigit() || c == '.' }) },
                     placeholder = com.fittrack.app.data.DistanceUnits.label(trackingMode, weightUnit),
                     keyboardType = KeyboardType.Decimal,
-                    modifier = Modifier.weight(1f),
+                    imeAction = imeFor(Field.DISTANCE),
+                    onImeAction = { advanceFrom(Field.DISTANCE) },
+                    modifier = Modifier.weight(1f).focusRequester(requesterFor(Field.DISTANCE)),
                 )
             }
 
-            // Completion toggle: outlined when incomplete, primary fill when
-            // complete. Disabled for warmups (they can't be "completed").
-            CompletionCircle(
+            CompletionCheck(
                 isCompleted = isCompleted,
-                enabled = !isWarmup,
-                onClick = { onCompletedToggle(!isCompleted) },
+                canComplete = canComplete,
+                onClick = {
+                    if (!isCompleted && !canComplete) {
+                        // Nothing to log yet: a short buzz, no state change.
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    } else {
+                        if (!isCompleted) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onCheckTap()
+                    }
+                },
             )
-
-            IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = "Delete set",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
         }
 
-        // Last session's numbers, until the user types something.
-        val blank = SetData(reps = reps, weight = weight, duration = duration, distance = distance).isBlankFor(trackingMode)
-        if (previousHint != null && blank) {
+        // Last session's numbers. Always shown when there are any, so rows
+        // don't jump as the fields fill; tapping (re)fills them.
+        if (previousHint != null) {
             Text(
                 text = "Prev $previousHint",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .padding(start = 36.dp, top = 2.dp)
+                    .padding(start = TouchTarget + 4.dp)
                     .clip(CircleShape)
-                    .then(if (onFillPrevious != null) Modifier.clickable(onClick = onFillPrevious) else Modifier)
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .then(
+                        if (onFillPrevious != null) Modifier.clickable(
+                            onClickLabel = "Use last session's numbers",
+                            onClick = onFillPrevious,
+                        ) else Modifier
+                    )
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
             )
         }
 
@@ -205,15 +239,14 @@ fun SetInputRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 36.dp, top = 4.dp, bottom = 2.dp),
+                    .padding(start = TouchTarget + 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = "RPE",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(end = 4.dp)
+                    modifier = Modifier.padding(start = 8.dp, end = 4.dp)
                 )
                 RPE_VALUES.forEach { value ->
                     RpeChip(
@@ -230,10 +263,12 @@ fun SetInputRow(
     }
 }
 
+private enum class Field { WEIGHT, REPS, DURATION, DISTANCE }
+
 /**
- * Leading set indicator and set-type picker: a 28dp circle showing the set
- * number (or W / D / F for warm-up, drop set, failure). Tapping opens a menu
- * to change the type.
+ * Leading set indicator and set-type picker: a 28dp circle inside a 48dp
+ * touch target, showing the set number (or W / D / F). Tapping opens a menu
+ * to change the type or delete the set.
  */
 @Composable
 private fun SetTypeBadge(
@@ -241,6 +276,7 @@ private fun SetTypeBadge(
     setType: SetType,
     isCompleted: Boolean,
     onSelect: (SetType) -> Unit,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -258,21 +294,31 @@ private fun SetTypeBadge(
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "setNumberBg",
     )
+    val label = if (setType == SetType.WARMUP) "Warm-up set, change type or delete"
+    else "Set $setNumber, ${setType.displayName}, change type or delete"
     Box(modifier = modifier) {
         Box(
             modifier = Modifier
-                .size(28.dp)
+                .size(TouchTarget)
                 .clip(CircleShape)
-                .background(bg)
-                .clickable { open = true },
+                .clickable(role = Role.Button) { open = true }
+                .semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = setType.badge ?: "$setNumber",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = fg,
-            )
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(bg),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = setType.badge ?: "$setNumber",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = fg,
+                )
+            }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             SetType.entries.forEach { type ->
@@ -292,39 +338,65 @@ private fun SetTypeBadge(
                     },
                 )
             }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text("Delete set", color = scheme.error) },
+                leadingIcon = {
+                    Icon(Icons.Default.Delete, contentDescription = null, tint = scheme.error, modifier = Modifier.size(18.dp))
+                },
+                onClick = {
+                    open = false
+                    onDelete()
+                },
+            )
         }
     }
 }
 
-/** 28dp check circle: 1dp outline when incomplete, primary fill when complete. */
+/**
+ * Trailing completion check: a 28dp circle inside a 48dp touch target.
+ * Outlined when incomplete (brighter once the row has loggable numbers),
+ * primary fill with a tick when complete.
+ */
 @Composable
-private fun CompletionCircle(
+private fun CompletionCheck(
     isCompleted: Boolean,
-    enabled: Boolean,
+    canComplete: Boolean,
     onClick: () -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     val bg by animateColorAsState(
-        targetValue = if (isCompleted) MaterialTheme.colorScheme.primary else Color.Transparent,
+        targetValue = if (isCompleted) scheme.primary else Color.Transparent,
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "completeBtnBg",
     )
-    val outline = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.4f)
+    val outline = if (canComplete) scheme.primary else scheme.onSurfaceVariant.copy(alpha = 0.5f)
     Box(
         modifier = Modifier
-            .size(28.dp)
+            .size(TouchTarget)
             .clip(CircleShape)
-            .background(bg)
-            .then(if (!isCompleted) Modifier.border(1.dp, outline, CircleShape) else Modifier)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(role = Role.Checkbox, onClick = onClick)
+            .semantics {
+                contentDescription = if (isCompleted) "Set complete. Mark incomplete" else "Mark set complete"
+            },
         contentAlignment = Alignment.Center,
     ) {
-        if (isCompleted) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = "Mark set incomplete",
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(16.dp),
-            )
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(bg)
+                .then(if (!isCompleted) Modifier.border(if (canComplete) 2.dp else 1.dp, outline, CircleShape) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isCompleted) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = scheme.onPrimary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }
@@ -341,6 +413,8 @@ private fun CompactNumberField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     keyboardType: KeyboardType,
+    imeAction: ImeAction,
+    onImeAction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -355,7 +429,8 @@ private fun CompactNumberField(
             color = MaterialTheme.colorScheme.onSurface,
         ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+        keyboardActions = KeyboardActions(onNext = { onImeAction() }, onDone = { onImeAction() }),
         interactionSource = interactionSource,
     ) { innerTextField ->
         TextFieldDefaults.DecorationBox(
@@ -381,6 +456,7 @@ private fun CompactNumberField(
     }
 }
 
+/** 32dp-tall pill inside a 48dp-tall touch target. */
 @Composable
 private fun RpeChip(value: Int, selected: Boolean, onClick: () -> Unit) {
     val container = if (selected) MaterialTheme.colorScheme.primary
@@ -389,17 +465,25 @@ private fun RpeChip(value: Int, selected: Boolean, onClick: () -> Unit) {
     else MaterialTheme.colorScheme.onSurfaceVariant
     Box(
         modifier = Modifier
-            .size(width = 36.dp, height = 26.dp)
+            .size(width = 44.dp, height = TouchTarget)
             .clip(CircleShape)
-            .background(container)
-            .clickable(onClick = onClick),
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = if (selected) "RPE $value, selected" else "RPE $value" },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = value.toString(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-            color = content,
-        )
+        Box(
+            modifier = Modifier
+                .size(width = 38.dp, height = 32.dp)
+                .clip(CircleShape)
+                .background(container),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = value.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                color = content,
+            )
+        }
     }
 }
