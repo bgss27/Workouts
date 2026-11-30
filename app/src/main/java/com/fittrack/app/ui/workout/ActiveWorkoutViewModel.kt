@@ -646,6 +646,19 @@ class ActiveWorkoutViewModel(
     }
 
     /**
+     * The watch asked to tick the next unticked set of [exerciseIndex]. A
+     * blank row is first filled from last session, as tapping "Prev" would;
+     * after that it behaves exactly like a tap on the check.
+     */
+    fun completeNextSetFromWatch(exerciseIndex: Int): CheckResult {
+        val exercise = _uiState.value.exercises.getOrNull(exerciseIndex) ?: return CheckResult.REJECTED
+        val setIndex = exercise.sets.indexOfFirst { !it.isCompleted }
+        if (setIndex < 0) return CheckResult.REJECTED
+        if (exercise.sets[setIndex].isBlankFor(exercise.trackingMode)) fillPreviousSet(exerciseIndex, setIndex)
+        return toggleSetCompleted(exerciseIndex, setIndex)
+    }
+
+    /**
      * The user tapped a set's check. Ticks the row only when it holds a
      * loggable set for the exercise's tracking mode; un-ticks freely.
      */

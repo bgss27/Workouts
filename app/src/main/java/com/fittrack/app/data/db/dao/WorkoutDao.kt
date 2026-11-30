@@ -39,6 +39,10 @@ interface WorkoutDao {
     @Query("SELECT COUNT(*) FROM workouts WHERE endTime IS NOT NULL")
     fun getCompletedWorkoutCount(): Flow<Int>
 
+    /** Start times of every finished workout; used for import de-duplication, the widget and shortcuts. */
+    @Query("SELECT startTime FROM workouts WHERE endTime IS NOT NULL")
+    suspend fun getCompletedStartTimes(): List<Long>
+
     @Query("SELECT COUNT(*) FROM workouts WHERE endTime IS NOT NULL AND startTime >= :sinceMs")
     fun getCompletedWorkoutCountSince(sinceMs: Long): Flow<Int>
 

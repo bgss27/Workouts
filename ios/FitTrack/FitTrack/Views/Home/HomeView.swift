@@ -29,6 +29,12 @@ struct HomeView: View {
     @State private var resumeDraft: WorkoutDraft?
     @State private var navigateToResume = false
 
+    /// Deep links from widgets, Siri and Shortcuts land here.
+    @ObservedObject private var router = DeepLinkRouter.shared
+    @State private var linkedRoutine: Routine?
+    @State private var navigateToLinkedWorkout = false
+    @State private var showLogPastFromLink = false
+
     /// Suggested muscle group when opening the sheet — primary muscle of the
     /// first plan day's routine, or chest as the catch-all default.
     private var suggestedHomeMuscleGroup: MuscleGroup? {
@@ -124,10 +130,18 @@ struct HomeView: View {
             .fitScreenBackground()
             .navigationTitle("FitTrack")
             .task { await healthKit.refreshSteps() }
-            .onAppear { refreshResumeDraft() }
+            .onAppear {
+                refreshResumeDraft()
+                consumeDeepLink()
+            }
+            .onChange(of: router.pending) { _, _ in consumeDeepLink() }
             .navigationDestination(isPresented: $navigateToResume) {
                 ActiveWorkoutView(routine: nil, resumeDraft: resumeDraft)
             }
+            .navigationDestination(isPresented: $navigateToLinkedWorkout) {
+                ActiveWorkoutView(routine: linkedRoutine)
+            }
+            .sheet(isPresented: $showLogPastFromLink) { LogPastWorkoutView() }
             .sheet(isPresented: $showHomeWorkoutSheet) {
                 HomeWorkoutSheet(defaultGroup: suggestedHomeMuscleGroup) { exercises in
                     pendingHomeExercises = exercises
@@ -178,6 +192,30 @@ struct HomeView: View {
     }
 
     // MARK: - Resume
+
+    /// Act on a pending widget / shortcut request. A workout already in
+    /// progress always wins, so a stray "start" can't orphan logged sets.
+    private func consumeDeepLink() {
+        guard let action = router.pending else { return }
+        router.pending = nil
+        refreshResumeDraft()
+        switch action {
+        case .log:
+            showLogPastFromLink = true
+        case .resume:
+            if resumeDraft != nil && !router.workoutOnScreen { navigateToResume = true }
+        case .start(let routineKey):
+            if router.workoutOnScreen {
+                // Already in a workout: nothing to open.
+            } else if resumeDraft != nil {
+                navigateToResume = true
+            } else {
+                let routines = (try? modelContext.fetch(FetchDescriptor<Routine>())) ?? []
+                linkedRoutine = routineKey.flatMap { key in routines.first { DeepLinkRouter.key(for: $0) == key } }
+                navigateToLinkedWorkout = true
+            }
+        }
+    }
 
     private func refreshResumeDraft() {
         guard let draft = WorkoutDraftStore.load(),

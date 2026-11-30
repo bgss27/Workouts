@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static launcher shortcuts (long-press the app icon). Plan days are added
+     at runtime by AppShortcuts. The capability lets Google Assistant route
+     "start a workout in FitTrack" here once the app is published on Play;
+     it is inert otherwise. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <capability android:name="actions.intent.START_EXERCISE">
+        <intent
+            android:action="com.fittrack.app.action.START_WORKOUT"
+            android:targetClass="com.fittrack.app.MainActivity"
+            android:targetPackage="com.fittrack.app">
+            <parameter
+                android:name="exercise.name"
+                android:key="routineName" />
+        </intent>
+    </capability>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_start"
+        android:shortcutId="start_workout"
+        android:shortcutLongLabel="@string/shortcut_start_long"
+        android:shortcutShortLabel="@string/shortcut_start_short">
+        <intent
+            android:action="com.fittrack.app.action.START_WORKOUT"
+            android:targetClass="com.fittrack.app.MainActivity"
+            android:targetPackage="com.fittrack.app" />
+        <capability-binding android:key="actions.intent.START_EXERCISE" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_log"
+        android:shortcutId="log_workout"
+        android:shortcutLongLabel="@string/shortcut_log_long"
+        android:shortcutShortLabel="@string/shortcut_log_short">
+        <intent
+            android:action="com.fittrack.app.action.LOG_WORKOUT"
+            android:targetClass="com.fittrack.app.MainActivity"
+            android:targetPackage="com.fittrack.app" />
+    </shortcut>
+</shortcuts>

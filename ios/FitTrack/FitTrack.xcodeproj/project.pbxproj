@@ -72,7 +72,65 @@
 		AA00000100000000000005E /* WorkoutControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000100000000000015E /* WorkoutControls.swift */; };
 		AA00000100000000000005D /* LastSessionLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000100000000000015D /* LastSessionLookup.swift */; };
 		AA00000100000000000005C /* RestTimerNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000100000000000015C /* RestTimerNotifier.swift */; };
+		BB0000010000000000007001 /* WorkoutCsvImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001000 /* WorkoutCsvImporter.swift */; };
+		BB0000010000000000007002 /* WidgetSnapshotWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001001 /* WidgetSnapshotWriter.swift */; };
+		BB0000010000000000007003 /* DeepLinkRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001002 /* DeepLinkRouter.swift */; };
+		BB0000010000000000007004 /* FitTrackIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001003 /* FitTrackIntents.swift */; };
+		BB0000010000000000007005 /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001004 /* WatchLink.swift */; };
+		BB0000010000000000007006 /* CsvImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001005 /* CsvImportSheet.swift */; };
+		BB0000010000000000007007 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001006 /* WidgetSnapshot.swift */; };
+		BB0000010000000000007008 /* WatchProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001007 /* WatchProtocol.swift */; };
+		BB0000010000000000007009 /* FitTrackWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001008 /* FitTrackWidgets.swift */; };
+		BB0000010000000000007010 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001006 /* WidgetSnapshot.swift */; };
+		BB0000010000000000007011 /* FitTrackWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001011 /* FitTrackWatchApp.swift */; };
+		BB0000010000000000007012 /* WatchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001012 /* WatchModel.swift */; };
+		BB0000010000000000007013 /* WatchWorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001013 /* WatchWorkoutView.swift */; };
+		BB0000010000000000007014 /* WatchProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001007 /* WatchProtocol.swift */; };
+		BB0000010000000000007015 /* FitTrackWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001014 /* FitTrackWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		BB0000010000000000007016 /* FitTrackWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001015 /* FitTrackWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BB0000010000000000006001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA000001000000000000600 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BB0000010000000000003001;
+			remoteInfo = FitTrackWidgets;
+		};
+		BB0000010000000000006003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA000001000000000000600 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BB0000010000000000003002;
+			remoteInfo = FitTrackWatch;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		BB0000010000000000004007 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				BB0000010000000000007015 /* FitTrackWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000010000000000004008 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				BB0000010000000000007016 /* FitTrackWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		1600C2FF2FA64F6400EB96DA /* FitTrack.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FitTrack.entitlements; sourceTree = "<group>"; };
@@ -143,10 +201,40 @@
 		AA00000100000000000015E /* WorkoutControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutControls.swift; sourceTree = "<group>"; };
 		AA00000100000000000015D /* LastSessionLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LastSessionLookup.swift; sourceTree = "<group>"; };
 		AA00000100000000000015C /* RestTimerNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerNotifier.swift; sourceTree = "<group>"; };
+		BB0000010000000000001000 /* WorkoutCsvImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutCsvImporter.swift; sourceTree = "<group>"; };
+		BB0000010000000000001001 /* WidgetSnapshotWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotWriter.swift; sourceTree = "<group>"; };
+		BB0000010000000000001002 /* DeepLinkRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLinkRouter.swift; sourceTree = "<group>"; };
+		BB0000010000000000001003 /* FitTrackIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitTrackIntents.swift; sourceTree = "<group>"; };
+		BB0000010000000000001004 /* WatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLink.swift; sourceTree = "<group>"; };
+		BB0000010000000000001005 /* CsvImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CsvImportSheet.swift; sourceTree = "<group>"; };
+		BB0000010000000000001006 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
+		BB0000010000000000001007 /* WatchProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchProtocol.swift; sourceTree = "<group>"; };
+		BB0000010000000000001008 /* FitTrackWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitTrackWidgets.swift; sourceTree = "<group>"; };
+		BB0000010000000000001011 /* FitTrackWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitTrackWatchApp.swift; sourceTree = "<group>"; };
+		BB0000010000000000001012 /* WatchModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchModel.swift; sourceTree = "<group>"; };
+		BB0000010000000000001013 /* WatchWorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutView.swift; sourceTree = "<group>"; };
+		BB0000010000000000001009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		BB0000010000000000001010 /* FitTrackWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FitTrackWidgets.entitlements; sourceTree = "<group>"; };
+		BB0000010000000000001014 /* FitTrackWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FitTrackWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB0000010000000000001015 /* FitTrackWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitTrackWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		AA000001000000000000200 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000010000000000004002 /* PBXFrameworksBuildPhase */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000010000000000004005 /* PBXFrameworksBuildPhase */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -160,6 +248,9 @@
 			isa = PBXGroup;
 			children = (
 				AA000001000000000000310 /* FitTrack */,
+				BB0000010000000000002001 /* Shared */,
+				BB0000010000000000002002 /* FitTrackWidgets */,
+				BB0000010000000000002003 /* FitTrackWatch */,
 				AA000001000000000000320 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -186,6 +277,8 @@
 			isa = PBXGroup;
 			children = (
 				AA000001000000000000100 /* FitTrack.app */,
+				BB0000010000000000001014 /* FitTrackWidgets.appex */,
+				BB0000010000000000001015 /* FitTrackWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -215,6 +308,11 @@
 			children = (
 				AA00000100000000001062 /* ProgressionAdvisor.swift */,
 				AA00000100000000001067 /* ExerciseCues.swift */,
+				BB0000010000000000001000 /* WorkoutCsvImporter.swift */,
+				BB0000010000000000001001 /* WidgetSnapshotWriter.swift */,
+				BB0000010000000000001002 /* DeepLinkRouter.swift */,
+				BB0000010000000000001003 /* FitTrackIntents.swift */,
+				BB0000010000000000001004 /* WatchLink.swift */,
 				AA00000100000000001063 /* VolumeGuidance.swift */,
 				AA00000100000000001064 /* ProgressPhotoStore.swift */,
 				AA00000100000000000015B /* StoreBackup.swift */,
@@ -324,6 +422,7 @@
 			isa = PBXGroup;
 			children = (
 				AA00000100000000001066 /* ProgressPhotosView.swift */,
+				BB0000010000000000001005 /* CsvImportSheet.swift */,
 				AA000001000000000000159 /* BodyMetricsView.swift */,
 				AA000001000000000000125 /* SettingsView.swift */,
 			);
@@ -358,6 +457,35 @@
 			path = Theme;
 			sourceTree = "<group>";
 		};
+		BB0000010000000000002001 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000010000000000001006 /* WidgetSnapshot.swift */,
+				BB0000010000000000001007 /* WatchProtocol.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		BB0000010000000000002002 /* FitTrackWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000010000000000001008 /* FitTrackWidgets.swift */,
+				BB0000010000000000001009 /* Info.plist */,
+				BB0000010000000000001010 /* FitTrackWidgets.entitlements */,
+			);
+			path = FitTrackWidgets;
+			sourceTree = "<group>";
+		};
+		BB0000010000000000002003 /* FitTrackWatch */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000010000000000001011 /* FitTrackWatchApp.swift */,
+				BB0000010000000000001012 /* WatchModel.swift */,
+				BB0000010000000000001013 /* WatchWorkoutView.swift */,
+			);
+			path = FitTrackWatch;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -368,14 +496,52 @@
 				AA000001000000000000210 /* Sources */,
 				AA000001000000000000200 /* Frameworks */,
 				AA000001000000000000220 /* Resources */,
+				BB0000010000000000004007 /* Embed Foundation Extensions */,
+				BB0000010000000000004008 /* Embed Watch Content */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BB0000010000000000006002 /* PBXTargetDependency */,
+				BB0000010000000000006004 /* PBXTargetDependency */,
+			);
+			name = FitTrack;
+			productName = FitTrack;
+			productReference = AA000001000000000000100 /* FitTrack.app */;
+			productType = "com.apple.product-type.application";
+		};
+		BB0000010000000000003001 /* FitTrackWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000010000000000005003 /* Build configuration list for PBXNativeTarget "FitTrackWidgets" */;
+			buildPhases = (
+				BB0000010000000000004001 /* Sources */,
+				BB0000010000000000004002 /* Frameworks */,
+				BB0000010000000000004003 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
-			name = FitTrack;
-			productName = FitTrack;
-			productReference = AA000001000000000000100 /* FitTrack.app */;
+			name = FitTrackWidgets;
+			productName = FitTrackWidgets;
+			productReference = BB0000010000000000001014 /* FitTrackWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		BB0000010000000000003002 /* FitTrackWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000010000000000005006 /* Build configuration list for PBXNativeTarget "FitTrackWatch" */;
+			buildPhases = (
+				BB0000010000000000004004 /* Sources */,
+				BB0000010000000000004005 /* Frameworks */,
+				BB0000010000000000004006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FitTrackWatch;
+			productName = FitTrackWatch;
+			productReference = BB0000010000000000001015 /* FitTrackWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -389,6 +555,12 @@
 				LastUpgradeCheck = 1500;
 				TargetAttributes = {
 					AA000001000000000000400 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					BB0000010000000000003001 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					BB0000010000000000003002 = {
 						CreatedOnToolsVersion = 15.0;
 					};
 				};
@@ -407,6 +579,8 @@
 			projectRoot = "";
 			targets = (
 				AA000001000000000000400 /* FitTrack */,
+				BB0000010000000000003001 /* FitTrackWidgets */,
+				BB0000010000000000003002 /* FitTrackWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -419,6 +593,20 @@
 				AA000001000000000000023 /* Assets.xcassets in Resources */,
 				AA000001000000000000052 /* free_exercise_db.json in Resources */,
 				AA00000100000000000068 /* exercise_cues.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000010000000000004003 /* PBXResourcesBuildPhase */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000010000000000004006 /* PBXResourcesBuildPhase */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -435,6 +623,14 @@
 				AA00000100000000000061 /* ProgressPhoto.swift in Sources */,
 				AA00000100000000000062 /* ProgressionAdvisor.swift in Sources */,
 				AA00000100000000000067 /* ExerciseCues.swift in Sources */,
+				BB0000010000000000007001 /* WorkoutCsvImporter.swift in Sources */,
+				BB0000010000000000007002 /* WidgetSnapshotWriter.swift in Sources */,
+				BB0000010000000000007003 /* DeepLinkRouter.swift in Sources */,
+				BB0000010000000000007004 /* FitTrackIntents.swift in Sources */,
+				BB0000010000000000007005 /* WatchLink.swift in Sources */,
+				BB0000010000000000007006 /* CsvImportSheet.swift in Sources */,
+				BB0000010000000000007007 /* WidgetSnapshot.swift in Sources */,
+				BB0000010000000000007008 /* WatchProtocol.swift in Sources */,
 				AA00000100000000000063 /* VolumeGuidance.swift in Sources */,
 				AA00000100000000000064 /* ProgressPhotoStore.swift in Sources */,
 				AA00000100000000000065 /* VolumeGuidanceView.swift in Sources */,
@@ -494,7 +690,40 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BB0000010000000000004001 /* PBXSourcesBuildPhase */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB0000010000000000007009 /* FitTrackWidgets.swift in Sources */,
+				BB0000010000000000007010 /* WidgetSnapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000010000000000004004 /* PBXSourcesBuildPhase */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB0000010000000000007011 /* FitTrackWatchApp.swift in Sources */,
+				BB0000010000000000007012 /* WatchModel.swift in Sources */,
+				BB0000010000000000007013 /* WatchWorkoutView.swift in Sources */,
+				BB0000010000000000007014 /* WatchProtocol.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BB0000010000000000006002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BB0000010000000000003001 /* FitTrackWidgets */;
+			targetProxy = BB0000010000000000006001 /* PBXContainerItemProxy */;
+		};
+		BB0000010000000000006004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BB0000010000000000003002 /* FitTrackWatch */;
+			targetProxy = BB0000010000000000006003 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		AA000001000000000000700 /* Debug */ = {
@@ -688,6 +917,114 @@
 			};
 			name = Release;
 		};
+		BB0000010000000000005001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = FitTrackWidgets/FitTrackWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Q92HR6TH48;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FitTrackWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = FitTrack;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.srini.fittrack.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BB0000010000000000005002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = FitTrackWidgets/FitTrackWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Q92HR6TH48;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FitTrackWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = FitTrack;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.srini.fittrack.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		BB0000010000000000005004 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Q92HR6TH48;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = FitTrack;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.srini.fittrack;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.srini.fittrack.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		BB0000010000000000005005 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Q92HR6TH48;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = FitTrack;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.srini.fittrack;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.srini.fittrack.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -705,6 +1042,24 @@
 			buildConfigurations = (
 				AA000001000000000000700 /* Debug */,
 				AA000001000000000000710 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB0000010000000000005003 /* Build configuration list for PBXNativeTarget "FitTrackWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB0000010000000000005001 /* Debug */,
+				BB0000010000000000005002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB0000010000000000005006 /* Build configuration list for PBXNativeTarget "FitTrackWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB0000010000000000005004 /* Debug */,
+				BB0000010000000000005005 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -1,12 +1,16 @@
 import SwiftUI
 import SwiftData
 import UIKit
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject var proManager: ProManager
     @EnvironmentObject var healthKit: HealthKitService
     @State private var shareItem: ShareItem?
+    @State private var showImportPicker = false
+    @State private var importPlan: WorkoutCsvImporter.Plan?
+    @State private var importMessage: String?
     @AppStorage("profile_name") private var name = ""
     /// Age typed in before birthdate existed; shown only until a birthdate is set.
     @AppStorage("profile_age") private var legacyAge = ""
@@ -223,6 +227,20 @@ struct SettingsView: View {
                                 .controlSize(.small)
                         }
                     }
+                    HStack(spacing: 12) {
+                        Image(systemName: "square.and.arrow.down")
+                            .foregroundColor(.accentColor)
+                        VStack(alignment: .leading) {
+                            Text("Import workouts from CSV").font(.subheadline.bold())
+                            Text("Bring your history from Strong, Hevy or a FitTrack export")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        Button("Import") { showImportPicker = true }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                    }
                 }
 
                 // About
@@ -248,7 +266,35 @@ struct SettingsView: View {
             .sheet(item: $shareItem) { item in
                 ShareSheet(url: item.url)
             }
+            .fileImporter(
+                isPresented: $showImportPicker,
+                allowedContentTypes: [.commaSeparatedText, .tabSeparatedText, .plainText]
+            ) { result in
+                if case .success(let url) = result { prepareImport(from: url) }
+            }
+            .sheet(item: $importPlan) { plan in
+                CsvImportSheet(plan: plan) { importMessage = $0 }
+            }
+            .alert("Import", isPresented: Binding(get: { importMessage != nil }, set: { if !$0 { importMessage = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(importMessage ?? "")
+            }
             .task { await healthKit.refresh() }
+        }
+    }
+
+    /// Read the picked file and show the import preview (or why it can't be read).
+    private func prepareImport(from url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let data = try Data(contentsOf: url)
+            let text = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+            let file = try WorkoutCsvImporter.parse(text: text)
+            importPlan = WorkoutCsvImporter.plan(file, context: modelContext)
+        } catch {
+            importMessage = error.localizedDescription
         }
     }
 

@@ -22,6 +22,12 @@ struct PlanSwapState: Equatable {
         let routine: Routine
         let alreadyInPlan: Bool
         let exercisePreview: String
+
+        // Explicit so equality never depends on the model class's
+        // macro-generated conformances.
+        static func == (lhs: RoutineOption, rhs: RoutineOption) -> Bool {
+            lhs.id == rhs.id && lhs.alreadyInPlan == rhs.alreadyInPlan && lhs.exercisePreview == rhs.exercisePreview
+        }
     }
 
     struct DayOption: Identifiable, Equatable {
@@ -31,6 +37,10 @@ struct PlanSwapState: Equatable {
         let routineName: String
         let muscleGroupLabel: String
         let isTargetGroup: Bool
+
+        static func == (lhs: DayOption, rhs: DayOption) -> Bool {
+            lhs.id == rhs.id && lhs.dayOrder == rhs.dayOrder && lhs.isTargetGroup == rhs.isTargetGroup
+        }
     }
 
     static func == (lhs: PlanSwapState, rhs: PlanSwapState) -> Bool {

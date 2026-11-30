@@ -96,4 +96,13 @@ dependencies {
     // surface used by HealthConnectService is stable across this range.
     // When you next upgrade AGP, bump to the latest 1.1.x release.
     implementation("androidx.health.connect:connect-client:1.1.0-alpha10")
+
+    // Home-screen widget (Jetpack Glance).
+    implementation("androidx.glance:glance-appwidget:1.1.1")
+
+    // Wear OS companion link (on-device Data Layer; no server).
+    implementation("com.google.android.gms:play-services-wearable:19.0.0")
+
+    // JVM unit tests for the UI-free logic (CSV import parsing, watch protocol).
+    testImplementation("junit:junit:4.13.2")
 }

@@ -199,9 +199,9 @@ struct ActiveWorkoutView: View {
 
     var body: some View {
         NavigationStack {
-            alerts(sheets(chrome(
+            watchSync(alerts(sheets(chrome(
                 workoutList.safeAreaInset(edge: .bottom) { bottomBar }
-            )))
+            ))))
         }
     }
 
@@ -801,6 +801,103 @@ struct ActiveWorkoutView: View {
         undoAction = nil
         undoToken = UUID()
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    // MARK: - Watch companion
+
+    /// Mirror the workout to the watch and act on what it sends back. Also
+    /// refreshes the home-screen widget when the workout screen closes.
+    private func watchSync<V: View>(_ content: V) -> some View {
+        content
+            .onAppear {
+                DeepLinkRouter.shared.workoutOnScreen = true
+                WatchLink.shared.push(watchState)
+            }
+            .onChange(of: watchState) { _, state in WatchLink.shared.push(state) }
+            .onReceive(WatchLink.shared.commands) { handleWatch($0) }
+            .onDisappear {
+                DeepLinkRouter.shared.workoutOnScreen = false
+                WatchLink.shared.push(WatchState())
+                WidgetSnapshotWriter.refresh(context: modelContext)
+            }
+    }
+
+    /// The exercise the watch is looking at: the open card, else the first
+    /// one not marked done.
+    private var currentExerciseIndex: Int? {
+        if let id = expandedExerciseID, let i = exerciseEntries.firstIndex(where: { $0.id == id }) { return i }
+        return exerciseEntries.firstIndex(where: { !$0.isFinished }) ?? (exerciseEntries.isEmpty ? nil : 0)
+    }
+
+    /// A blank row filled from last session's matching set, as tapping "Prev" would.
+    private func prefilled(_ set: SetEntry, at index: Int, in entry: ExerciseEntry) -> SetEntry {
+        guard set.isBlank(for: entry.mode), index < entry.previousSets.count else { return set }
+        let prev = entry.previousSets[index]
+        var out = set
+        if entry.mode.usesWeight {
+            out.weight = prev.weightKg > 0 ? LastSessionLookup.weightText(prev.weightKg, unit: weightUnit) : ""
+        }
+        if entry.mode.usesReps { out.reps = String(prev.reps) }
+        if entry.mode.usesDuration, let d = prev.durationSeconds { out.duration = DurationFormat.format(d) }
+        if entry.mode.usesDistance, let m = prev.distanceMeters {
+            out.distance = DistanceUnits.valueText(m, unit: DistanceUnits.unit(for: entry.mode, weightUnit: weightUnit))
+        }
+        return out
+    }
+
+    private var watchState: WatchState {
+        var state = WatchState()
+        state.active = workout != nil && finishedSummary == nil
+        state.unit = weightUnit
+        state.restEndsAt = restTimerEndsAt?.timeIntervalSince1970 ?? 0
+        state.exerciseCount = exerciseEntries.count
+        state.totalSets = exerciseEntries.reduce(0) { $0 + $1.workingSets.count }
+        state.doneSets = loggedSetCount
+        guard let i = currentExerciseIndex else { return state }
+        let entry = exerciseEntries[i]
+        state.exerciseIndex = i
+        state.exerciseName = entry.exercise.name
+        state.mode = entry.mode.rawValue
+        state.setCount = entry.sets.count
+        if let n = entry.sets.firstIndex(where: { !$0.isCompleted }) {
+            let set = prefilled(entry.sets[n], at: n, in: entry)
+            state.setNumber = n + 1
+            state.weightText = set.weight
+            state.repsText = set.reps
+            state.durationText = set.duration
+            if !set.distance.isEmpty {
+                state.distanceText = "\(set.distance) \(DistanceUnits.unit(for: entry.mode, weightUnit: weightUnit).rawValue)"
+            }
+            state.canComplete = set.isValid(for: entry.mode)
+        }
+        return state
+    }
+
+    /// A command from the watch. Completing a set behaves exactly like
+    /// tapping its check on the phone.
+    private func handleWatch(_ command: WatchCommand) {
+        switch command {
+        case .skipRest:
+            restTimerEndsAt = nil
+        case .adjustRest(let delta):
+            adjustRest(by: delta)
+        case .nextExercise, .previousExercise:
+            guard let i = currentExerciseIndex else { return }
+            let j = i + (command == .nextExercise ? 1 : -1)
+            guard exerciseEntries.indices.contains(j) else { return }
+            withAnimation { expandedExerciseID = exerciseEntries[j].id }
+        case .completeSet:
+            guard let i = currentExerciseIndex,
+                  let n = exerciseEntries[i].sets.firstIndex(where: { !$0.isCompleted }) else { return }
+            let entry = exerciseEntries[i]
+            var set = prefilled(entry.sets[n], at: n, in: entry)
+            guard set.isValid(for: entry.mode) else { return }
+            set.isCompleted = true
+            exerciseEntries[i].sets[n] = set
+            expandedExerciseID = entry.id
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            if !set.isWarmup { autoStartRestTimer(for: entry) }
+        }
     }
 
     // MARK: - Rest bar / keyboard

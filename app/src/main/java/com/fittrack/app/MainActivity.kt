@@ -1,5 +1,6 @@
 package com.fittrack.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,7 +19,13 @@ import androidx.navigation.compose.rememberNavController
 import com.fittrack.app.ui.navigation.NavGraph
 import com.fittrack.app.ui.navigation.Screen
 import com.fittrack.app.ui.theme.FitTrackTheme
+import com.fittrack.app.data.AppRefresh
 import com.fittrack.app.data.ThemePrefs
+import com.fittrack.app.data.WorkoutDraftStore
+import com.fittrack.app.shortcuts.DeepLink
+import com.fittrack.app.shortcuts.DeepLinks
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,6 +37,9 @@ class MainActivity : ComponentActivity() {
         val proManager = app.proManager
 
         ThemePrefs.load(this)
+        // A shortcut / widget / fittrack:// launch. Not replayed when the
+        // activity is merely recreated (rotation, process restore).
+        if (savedInstanceState == null) DeepLinks.post(DeepLink.from(intent))
         setContent {
             val themeMode by ThemePrefs.mode.collectAsState()
             FitTrackTheme(mode = themeMode) {
@@ -39,6 +49,34 @@ class MainActivity : ComponentActivity() {
 
                 // Show bottom nav only on main screens
                 val showBottomBar = currentRoute in Screen.bottomNavItems.map { it.route }
+
+                // Route shortcut / widget / link launches once the nav graph is up.
+                val pendingLink by DeepLinks.pending.collectAsState()
+                LaunchedEffect(pendingLink) {
+                    val link = pendingLink ?: return@LaunchedEffect
+                    DeepLinks.consume()
+                    val onWorkout = navController.currentDestination?.route == Screen.ActiveWorkout.route
+                    when (link) {
+                        is DeepLink.Start -> {
+                            val routineId = link.routineId ?: link.routineName?.let { name ->
+                                appModule.routineRepository.getAllRoutines().first()
+                                    .firstOrNull { it.routine.name.equals(name, ignoreCase = true) }?.routine?.id
+                            }
+                            // Never stack a second workout on top of the open one.
+                            if (!onWorkout) navController.navigate(Screen.ActiveWorkout.createRoute(routineId))
+                        }
+                        DeepLink.Resume -> {
+                            if (!onWorkout && WorkoutDraftStore(applicationContext).hasDraft()) {
+                                navController.navigate(Screen.ActiveWorkout.createRoute())
+                            }
+                        }
+                        DeepLink.Log -> {
+                            if (navController.currentDestination?.route != Screen.LogPastWorkout.route) {
+                                navController.navigate(Screen.LogPastWorkout.createRoute())
+                            }
+                        }
+                    }
+                }
 
                 Scaffold(
                     // Every destination has its own Scaffold that applies the
@@ -100,5 +138,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The widget is only seen once the app is left, so this is the moment
+        // to bring it up to date (e.g. "Resume" while a workout is open).
+        val app = application as FitTrackApp
+        app.appScope.launch { AppRefresh.afterDataChange(app) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        DeepLinks.post(DeepLink.from(intent))
     }
 }

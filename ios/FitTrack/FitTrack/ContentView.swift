@@ -5,6 +5,7 @@ struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject var proManager: ProManager
     @State private var selectedTab = 0
+    @ObservedObject private var router = DeepLinkRouter.shared
     @State private var hasSeeded = false
 
     var body: some View {
@@ -40,6 +41,10 @@ struct ContentView: View {
                 .tag(4)
             // Insights stays reachable from Home quickActions; not a tab now
             // since Calendar took its slot in the bottom nav (matches Android).
+        }
+        // A widget, shortcut or Siri asked for a workout: Home handles it.
+        .onChange(of: router.pending) { _, action in
+            if action != nil { selectedTab = 0 }
         }
         .onAppear {
             if !hasSeeded {

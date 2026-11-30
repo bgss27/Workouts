@@ -32,6 +32,9 @@ class WorkoutRepository(
 
     suspend fun getActiveWorkout(): Workout? = workoutDao.getActiveWorkout()
 
+    /** Start times (epoch ms) of every finished workout. */
+    suspend fun getCompletedStartTimes(): List<Long> = workoutDao.getCompletedStartTimes()
+
     /**
      * Start a new workout. Any previously-orphaned in-progress workouts
      * (rows with endTime = null left by a force-quit / system-back exit) are

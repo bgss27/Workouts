@@ -22,7 +22,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fittrack.app.billing.ProManager
+import com.fittrack.app.data.AppRefresh
 import com.fittrack.app.data.ThemePrefs
+import com.fittrack.app.data.importer.CsvImportException
+import com.fittrack.app.data.importer.ImportPlan
+import com.fittrack.app.data.importer.ImportWeightUnit
 import com.fittrack.app.data.WorkoutPrefs
 import com.fittrack.app.notifications.RestTimerNotifier
 import com.fittrack.app.data.health.HealthConnectAvailability
@@ -36,7 +40,9 @@ import com.fittrack.app.ui.components.ScreenHeader
 import com.fittrack.app.ui.components.Tile
 import com.fittrack.app.ui.components.fitTextFieldColors
 import com.fittrack.app.ui.theme.ThemeMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -101,6 +107,57 @@ fun SettingsScreen(
                 duration = SnackbarDuration.Short,
             )
         }
+    }
+
+    // CSV import: pick a file, parse it off the main thread, preview, then commit.
+    var importPlan by remember { mutableStateOf<ImportPlan?>(null) }
+    var importBusy by remember { mutableStateOf(false) }
+    val csvImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val text = context.contentResolver.openInputStream(uri)?.use { stream ->
+                        stream.bufferedReader(Charsets.UTF_8).readText()
+                    } ?: throw CsvImportException("Couldn't read that file")
+                    appModule.csvImporter.plan(appModule.csvImporter.parse(text))
+                }
+            }
+            result.onSuccess { importPlan = it }.onFailure { error ->
+                snackbarHostState.showSnackbar(
+                    (error as? CsvImportException)?.message ?: "Couldn't read that file as a workout export.",
+                    duration = SnackbarDuration.Long,
+                )
+            }
+        }
+    }
+    importPlan?.let { plan ->
+        ImportPreviewDialog(
+            plan = plan,
+            defaultUnit = if (profile.weightUnit == "lbs") ImportWeightUnit.LBS else ImportWeightUnit.KG,
+            busy = importBusy,
+            onDismiss = { if (!importBusy) importPlan = null },
+            onImport = { unit ->
+                importBusy = true
+                scope.launch {
+                    val written = withContext(Dispatchers.IO) {
+                        runCatching { appModule.csvImporter.commit(plan, unit) }
+                    }
+                    importBusy = false
+                    importPlan = null
+                    written.onSuccess { AppRefresh.afterDataChange(context) }
+                    snackbarHostState.showSnackbar(
+                        written.fold(
+                            onSuccess = { "Imported $it ${if (it == 1) "workout" else "workouts"}." },
+                            onFailure = { "Import failed. Nothing was changed." },
+                        ),
+                        duration = SnackbarDuration.Long,
+                    )
+                }
+            },
+        )
     }
 
     Scaffold(
@@ -408,6 +465,24 @@ fun SettingsScreen(
                         onExport = {
                             val name = "fittrack-workouts-${System.currentTimeMillis()}.csv"
                             csvExportLauncher.launch(name)
+                        },
+                    )
+                    RowDivider()
+                    ListRow(
+                        title = "Import workouts from CSV",
+                        subtitle = "Bring your history from Strong, Hevy or a FitTrack export",
+                        icon = Icons.Default.Upload,
+                        trailing = {
+                            PillChip(
+                                label = "Import",
+                                selected = true,
+                                onClick = {
+                                    // Exports arrive as text/csv, text/plain or a generic binary type.
+                                    csvImportLauncher.launch(
+                                        arrayOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream")
+                                    )
+                                },
+                            )
                         },
                     )
                 }

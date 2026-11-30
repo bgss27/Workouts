@@ -41,11 +41,30 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.FitTrack">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Launcher shortcuts, the home-screen widget and Assistant. -->
+            <intent-filter>
+                <action android:name="com.fittrack.app.action.START_WORKOUT" />
+                <action android:name="com.fittrack.app.action.RESUME_WORKOUT" />
+                <action android:name="com.fittrack.app.action.LOG_WORKOUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- fittrack://start, fittrack://start?routine=, fittrack://resume, fittrack://log -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="fittrack" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
 
             <!-- Pre-Android 14 Health Connect rationale (older standalone app). -->
             <intent-filter>
@@ -66,6 +85,32 @@
             <intent-filter>
                 <action android:name="com.fittrack.app.REST_OVER" />
             </intent-filter>
+        </receiver>
+
+        <!-- Receives commands ("set done", "skip rest") from the Wear OS companion. -->
+        <service
+            android:name=".watch.WatchCommandService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/fittrack/command"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
+        <!-- Home-screen widget (Glance). -->
+        <receiver
+            android:name=".widget.FitTrackWidgetReceiver"
+            android:exported="true"
+            android:label="FitTrack">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/fittrack_widget_info" />
         </receiver>
 
         <!-- Exposes rendered share-card images to the system share sheet. -->

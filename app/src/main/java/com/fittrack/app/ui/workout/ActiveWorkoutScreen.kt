@@ -50,6 +50,11 @@ import com.fittrack.app.ui.components.ExerciseCard
 import com.fittrack.app.ui.components.MuscleGroupChipRow
 import com.fittrack.app.ui.components.PlateCalculatorSheet
 import com.fittrack.app.ui.components.PrimaryButton
+import com.fittrack.app.watch.WatchCommands
+import com.fittrack.app.watch.WatchStateBuilder
+import com.fittrack.app.watch.WearLink
+import com.fittrack.app.watch.protocol.WatchCommand
+import com.fittrack.app.watch.protocol.WatchState
 import com.fittrack.app.ui.components.RestBar
 import com.fittrack.app.ui.components.RestTimerSheet
 import com.fittrack.app.ui.components.ScreenGutter
@@ -192,6 +197,48 @@ fun ActiveWorkoutScreen(
         val cur = expandedIndex ?: return@LaunchedEffect
         if (uiState.exercises.isNotEmpty() && cur !in uiState.exercises.indices) {
             expandedIndex = uiState.exercises.lastIndex
+        }
+    }
+
+    // Wear OS companion: mirror the current exercise, next set and rest to the
+    // watch and act on what it sends back. All of it is a no-op without a
+    // paired watch running the companion app.
+    LaunchedEffect(uiState.exercises, uiState.weightUnit, expandedIndex, restTimerEndsAtMillis) {
+        WearLink.publish(context, WatchStateBuilder.build(uiState, expandedIndex, restTimerEndsAtMillis))
+    }
+    DisposableEffect(Unit) {
+        onDispose { WearLink.publish(context, WatchState.INACTIVE) }
+    }
+    val watchUiState by rememberUpdatedState(uiState)
+    val watchExpandedIndex by rememberUpdatedState(expandedIndex)
+    val watchDefaultRest by rememberUpdatedState(defaultRest)
+    LaunchedEffect(Unit) {
+        WatchCommands.flow.collect { command ->
+            val index = WatchStateBuilder.currentIndex(watchUiState, watchExpandedIndex)
+            when (command) {
+                WatchCommand.CompleteSet -> if (index != null) {
+                    val exercise = watchUiState.exercises[index]
+                    // Same effect as tapping the check: tick, then start the rest.
+                    if (viewModel.completeNextSetFromWatch(index) == CheckResult.COMPLETED) {
+                        restExerciseName = exercise.exercise.name
+                        restTimerEndsAtMillis =
+                            System.currentTimeMillis() + (exercise.restSeconds ?: watchDefaultRest) * 1000L
+                    }
+                }
+                WatchCommand.SkipRest -> restTimerEndsAtMillis = null
+                is WatchCommand.AdjustRest -> restTimerEndsAtMillis?.let { endsAt ->
+                    val remaining = endsAt - System.currentTimeMillis()
+                    restTimerEndsAtMillis =
+                        if (command.deltaSeconds < 0 && remaining <= -command.deltaSeconds * 1000L) null
+                        else endsAt + command.deltaSeconds * 1000L
+                }
+                WatchCommand.NextExercise -> if (index != null) {
+                    expandedIndex = (index + 1).coerceAtMost(watchUiState.exercises.lastIndex)
+                }
+                WatchCommand.PreviousExercise -> if (index != null) {
+                    expandedIndex = (index - 1).coerceAtLeast(0)
+                }
+            }
         }
     }
 

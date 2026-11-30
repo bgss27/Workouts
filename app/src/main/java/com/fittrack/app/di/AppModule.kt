@@ -3,6 +3,7 @@ package com.fittrack.app.di
 import android.content.Context
 import com.fittrack.app.data.db.FitTrackDatabase
 import com.fittrack.app.data.export.CsvExporter
+import com.fittrack.app.data.importer.WorkoutCsvImporter
 import com.fittrack.app.data.health.HealthConnectService
 import com.fittrack.app.data.repository.BodyMetricRepository
 import com.fittrack.app.data.repository.ExerciseRepository
@@ -38,4 +39,5 @@ class AppModule(context: Context) {
 
     val healthConnectService = HealthConnectService(context)
     val csvExporter = CsvExporter(workoutRepository, exerciseRepository)
+    val csvImporter = WorkoutCsvImporter(database)
 }

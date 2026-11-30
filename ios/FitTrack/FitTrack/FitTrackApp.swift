@@ -1,18 +1,10 @@
 import SwiftUI
 import SwiftData
 
-@main
-struct FitTrackApp: App {
-    @StateObject private var proManager = ProManager()
-    @StateObject private var healthKit = HealthKitService()
-    @AppStorage(ThemeMode.storageKey) private var themeModeRaw = ThemeMode.defaultMode.rawValue
-
-    init() {
-        FitAppearance.apply()
-        RestTimerNotifier.shared.install()
-    }
-
-    var sharedModelContainer: ModelContainer = {
+/// The app's single SwiftData container. Static so App Intents (Siri,
+/// Shortcuts), which run inside the app process, read the same store.
+enum FitStore {
+    static let container: ModelContainer = {
         let schema = Schema([
             Exercise.self,
             Workout.self,
@@ -34,12 +26,27 @@ struct FitTrackApp: App {
         ])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
-            let container = try ModelContainer(for: schema, configurations: [config])
-            return container
+            return try ModelContainer(for: schema, configurations: [config])
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }
     }()
+}
+
+@main
+struct FitTrackApp: App {
+    @StateObject private var proManager = ProManager()
+    @StateObject private var healthKit = HealthKitService()
+    @AppStorage(ThemeMode.storageKey) private var themeModeRaw = ThemeMode.defaultMode.rawValue
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        FitAppearance.apply()
+        RestTimerNotifier.shared.install()
+        WatchLink.shared.activate()
+        // Lets Siri offer the user's routine names ("Start Day 1: Chest").
+        FitTrackShortcuts.updateAppShortcutParameters()
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -48,7 +55,15 @@ struct FitTrackApp: App {
                 .environmentObject(healthKit)
                 .preferredColorScheme((ThemeMode(rawValue: themeModeRaw) ?? ThemeMode.defaultMode).colorScheme)
                 .tint(Color.fitPrimary)
+                // Widgets and other fittrack:// links.
+                .onOpenURL { DeepLinkRouter.shared.handle($0) }
         }
-        .modelContainer(sharedModelContainer)
+        .modelContainer(FitStore.container)
+        .onChange(of: scenePhase) { _, phase in
+            // Keep the home-screen widget in step with the database.
+            if phase == .active || phase == .background {
+                WidgetSnapshotWriter.refresh(context: FitStore.container.mainContext)
+            }
+        }
     }
 }
