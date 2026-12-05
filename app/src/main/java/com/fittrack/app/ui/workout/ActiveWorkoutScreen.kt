@@ -47,6 +47,7 @@ import com.fittrack.app.data.WorkoutDraftStore
 import com.fittrack.app.ui.components.DetailHeader
 import com.fittrack.app.ui.components.EmptyState
 import com.fittrack.app.ui.components.ExerciseCard
+import com.fittrack.app.ui.components.ExercisePickerSheet
 import com.fittrack.app.ui.components.MuscleGroupChipRow
 import com.fittrack.app.ui.components.PlateCalculatorSheet
 import com.fittrack.app.ui.components.PrimaryButton
@@ -617,182 +618,46 @@ fun ActiveWorkoutScreen(
         }
     }
 
-    // Swap Exercise Dialog — appears when user taps the swap icon on a card.
+    // Swap exercise — the shared picker sheet, narrowed to same-muscle
+    // exercises not already in the workout.
     swapForIndex?.let { idx ->
         if (idx in uiState.exercises.indices) {
             val target = uiState.exercises[idx].exercise
             val candidates by viewModel.getSwapCandidates(idx).collectAsState(initial = emptyList())
-            AlertDialog(
-                onDismissRequest = { swapForIndex = null },
-                title = { Text("Swap ${target.name}") },
-                text = {
-                    Column {
-                        Text(
-                            "Pick a different ${target.muscleGroup.displayName.lowercase()} " +
-                                "exercise not already in this workout.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        if (candidates.isEmpty()) {
-                            Text(
-                                "No alternatives available — this workout already includes every " +
-                                    "${target.muscleGroup.displayName.lowercase()} exercise we have.",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        } else {
-                            LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                                items(candidates.size) { i ->
-                                    val candidate = candidates[i]
-                                    val thumb = remember(candidate.name) {
-                                        ExerciseImageRepository.getExerciseImages(candidate.name).firstOrNull()
-                                    }
-                                    ListItem(
-                                        headlineContent = { Text(candidate.name) },
-                                        supportingContent = {
-                                            Text(
-                                                buildString {
-                                                    append(candidate.muscleGroup.displayName)
-                                                    candidate.secondaryMuscleGroup?.let {
-                                                        append(" / ${it.displayName}")
-                                                    }
-                                                }
-                                            )
-                                        },
-                                        leadingContent = {
-                                            if (thumb != null) {
-                                                AsyncImage(
-                                                    model = thumb,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(40.dp),
-                                                )
-                                            } else {
-                                                Icon(
-                                                    Icons.Default.FitnessCenter,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                                                    modifier = Modifier.size(40.dp),
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.clickable {
-                                            viewModel.swapExercise(idx, candidate)
-                                            swapForIndex = null
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    }
+            ExercisePickerSheet(
+                exercises = candidates,
+                onPick = { candidate ->
+                    viewModel.swapExercise(idx, candidate)
+                    swapForIndex = null
                 },
-                confirmButton = {
-                    TextButton(onClick = { swapForIndex = null }) { Text("Cancel") }
-                },
+                onDismiss = { swapForIndex = null },
+                title = "Swap ${target.name}",
+                subtitle = "Pick a different ${target.muscleGroup.displayName.lowercase()} " +
+                    "exercise not already in this workout.",
+                emptyText = "No alternatives available — this workout already includes every " +
+                    "${target.muscleGroup.displayName.lowercase()} exercise we have.",
+                rowActionLabel = null,
             )
         }
     }
 
-    // Exercise Picker Dialog
+    // Add exercise — the same full-height picker sheet as Log Past Workout.
     if (showExercisePicker) {
-        AlertDialog(
-            onDismissRequest = { showExercisePicker = false },
-            title = { Text("Add Exercise") },
-            text = {
-                Column {
-                    TextField(
-                        value = searchQuery,
-                        onValueChange = { viewModel.searchExercises(it) },
-                        placeholder = { Text("Search exercises") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.small,
-                        colors = fitTextFieldColors(),
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
-                    )
-
-                    MuscleGroupChipRow(
-                        selectedGroup = selectedMuscleGroup,
-                        onGroupSelected = { viewModel.filterByMuscleGroup(it) }
-                    )
-
-                    LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
-                        item {
-                            ListItem(
-                                headlineContent = {
-                                    Text("Create custom exercise", color = MaterialTheme.colorScheme.primary)
-                                },
-                                leadingContent = {
-                                    Icon(
-                                        Icons.Default.AddCircle,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(40.dp)
-                                    )
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        showExercisePicker = false
-                                        showCreateExercise = true
-                                    },
-                            )
-                        }
-                        items(availableExercises.size) { index ->
-                            val exercise = availableExercises[index]
-                            val thumbUrl = remember(exercise.name) {
-                                ExerciseImageRepository.getExerciseImages(exercise.name).firstOrNull()
-                            }
-                            ListItem(
-                                headlineContent = { Text(exercise.name) },
-                                supportingContent = {
-                                    Text(
-                                        buildString {
-                                            append(exercise.muscleGroup.displayName)
-                                            exercise.secondaryMuscleGroup?.let {
-                                                append(" / ${it.displayName}")
-                                            }
-                                        }
-                                    )
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        viewModel.addExercise(exercise)
-                                        showExercisePicker = false
-                                    },
-                                leadingContent = {
-                                    if (thumbUrl != null) {
-                                        AsyncImage(
-                                            model = thumbUrl,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(40.dp)
-                                        )
-                                    } else {
-                                        Icon(
-                                            Icons.Default.FitnessCenter,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                                            modifier = Modifier.size(40.dp)
-                                        )
-                                    }
-                                },
-                                trailingContent = {
-                                    Icon(
-                                        Icons.Default.Add,
-                                        contentDescription = "Add",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            )
-                        }
-                    }
-                }
+        ExercisePickerSheet(
+            exercises = availableExercises,
+            onPick = { exercise ->
+                viewModel.addExercise(exercise)
+                showExercisePicker = false
             },
-            confirmButton = {
-                TextButton(onClick = { showExercisePicker = false }) {
-                    Text("Close")
-                }
-            }
+            onDismiss = { showExercisePicker = false },
+            query = searchQuery,
+            onQueryChange = { viewModel.searchExercises(it) },
+            selectedGroup = selectedMuscleGroup,
+            onGroupChange = { viewModel.filterByMuscleGroup(it) },
+            onCreateCustom = {
+                showExercisePicker = false
+                showCreateExercise = true
+            },
         )
     }
 

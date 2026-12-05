@@ -22,9 +22,11 @@ fun ExerciseImageGallery(
     val images = remember(exerciseName) { ExerciseImageRepository.getExerciseImages(exerciseName) }
 
     if (images.isEmpty()) {
-        Card(
+        // Sits inside the exercise card, so the control radius.
+        Surface(
             modifier = modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            shape = MaterialTheme.shapes.small,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth().height(100.dp),
@@ -36,9 +38,10 @@ fun ExerciseImageGallery(
         return
     }
 
-    Card(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
     ) {
         Column {
             val pagerState = rememberPagerState(pageCount = { images.size })
@@ -76,7 +79,7 @@ fun ExerciseImageGallery(
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     repeat(images.size) { index ->
                         Surface(
-                            shape = MaterialTheme.shapes.small,
+                            shape = androidx.compose.foundation.shape.CircleShape,
                             color = if (index == pagerState.currentPage)
                                 MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),

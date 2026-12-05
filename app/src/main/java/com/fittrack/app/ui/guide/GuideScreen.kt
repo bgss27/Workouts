@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.guide
 
+import com.fittrack.app.ui.components.FitRadius
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -146,7 +147,7 @@ private fun GuideBadge(
 ) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(FitRadius.Badge))
             .background(container)
             .padding(horizontal = 6.dp, vertical = 2.dp)
             .semantics(mergeDescendants = true) {

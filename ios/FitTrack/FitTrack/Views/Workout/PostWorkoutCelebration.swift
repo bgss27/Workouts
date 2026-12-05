@@ -77,8 +77,9 @@ struct PostWorkoutCelebration: View {
             .padding(24)
             .frame(maxWidth: 360)
             .background(Color.fitSurface)
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .shadow(radius: 14)
+            .clipShape(RoundedRectangle(cornerRadius: Fit.tileRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Fit.tileRadius, style: .continuous)
+                .stroke(Color.fitOutline, lineWidth: 1))
             .scaleEffect(cardScale)
             .padding()
         }
@@ -129,7 +130,7 @@ private struct SummaryStat: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .background(Color.fitSurfaceHigh)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .fitControlShape()
     }
 }
 
@@ -161,7 +162,7 @@ private struct PrRow: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(Color.fitTrackSuccess.opacity(0.12))
-        .cornerRadius(12)
+        .fitControlShape()
     }
 
     private func format(_ kg: Double) -> String {

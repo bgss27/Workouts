@@ -1,5 +1,8 @@
 package com.fittrack.app.ui.workout
 
+import com.fittrack.app.ui.components.Tile
+import com.fittrack.app.ui.components.CardGap
+import com.fittrack.app.ui.components.ScreenGutter
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -68,13 +71,13 @@ fun WorkoutDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = ScreenGutter, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(CardGap)
         ) {
             workout?.let { w ->
                 item {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                    Tile {
+                        Column {
                             Text(
                                 text = dateFormat.format(Date(w.workout.startTime)),
                                 style = MaterialTheme.typography.titleMedium
@@ -100,8 +103,8 @@ fun WorkoutDetailScreen(
             }
 
             items(exerciseDetails) { detail ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                Tile {
+                    Column {
                         Text(
                             text = detail.exerciseName,
                             style = MaterialTheme.typography.titleSmall

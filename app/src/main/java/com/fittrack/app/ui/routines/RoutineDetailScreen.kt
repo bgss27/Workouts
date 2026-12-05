@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.routines
 
+import com.fittrack.app.ui.components.Tile
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,7 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fittrack.app.di.AppModule
+import androidx.compose.foundation.background
+import com.fittrack.app.ui.components.CardGap
 import com.fittrack.app.ui.components.DetailHeader
+import com.fittrack.app.ui.components.PrimaryButton
+import com.fittrack.app.ui.components.ScreenGutter
+import com.fittrack.app.ui.components.TagChip
+import com.fittrack.app.ui.components.TonalButton
 import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,12 +67,21 @@ fun RoutineDetailScreen(
         topBar = {
             DetailHeader(title = routineDetail?.routine?.name ?: "Routine", onBack = onBack)
         },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onStartRoutine,
-                icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
-                text = { Text("Start Routine") }
-            )
+        // Docked bar: the one primary action, never over the list.
+        bottomBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .navigationBarsPadding()
+                    .padding(horizontal = ScreenGutter, vertical = 12.dp),
+            ) {
+                PrimaryButton(
+                    text = "Start Routine",
+                    icon = Icons.Default.PlayArrow,
+                    onClick = onStartRoutine,
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
@@ -74,18 +90,13 @@ fun RoutineDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(horizontal = ScreenGutter, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(CardGap)
             ) {
                 // Info card
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                    Tile(containerColor = MaterialTheme.colorScheme.primaryContainer) {
+                        Column {
                             Text(
                                 text = detail.routine.name,
                                 style = MaterialTheme.typography.headlineMedium
@@ -97,19 +108,10 @@ fun RoutineDetailScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AssistChip(
-                                    onClick = {},
-                                    label = { Text(detail.routine.difficulty.replaceFirstChar { it.uppercase() }) }
-                                )
-                                AssistChip(
-                                    onClick = {},
-                                    label = { Text("${detail.exercises.size} exercises") }
-                                )
+                                TagChip(detail.routine.difficulty.replaceFirstChar { it.uppercase() })
+                                TagChip("${detail.exercises.size} exercises")
                                 if (detail.routine.daysPerWeek > 0) {
-                                    AssistChip(
-                                        onClick = {},
-                                        label = { Text("${detail.routine.daysPerWeek}x/week") }
-                                    )
+                                    TagChip("${detail.routine.daysPerWeek}x/week")
                                 }
                             }
                             detail.routine.programName?.let { program ->
@@ -127,7 +129,9 @@ fun RoutineDetailScreen(
                 // Add to My Plan button
                 item {
                     val programName = detail.routine.programName
-                    OutlinedButton(
+                    TonalButton(
+                        text = if (programName != null) "Add $programName to My Plan" else "Add to My Plan",
+                        icon = Icons.Default.EventNote,
                         onClick = {
                             if (programName != null) {
                                 viewModel.addProgramToPlan(programName)
@@ -135,19 +139,7 @@ fun RoutineDetailScreen(
                                 viewModel.addStandaloneRoutineToPlan(detail.routine.id, detail.routine.name)
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            Icons.Default.EventNote,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            if (programName != null) "Add $programName to My Plan"
-                            else "Add to My Plan"
-                        )
-                    }
+                    )
                 }
 
                 // Exercise list
@@ -160,9 +152,9 @@ fun RoutineDetailScreen(
 
                 items(detail.exercises.sortedBy { it.orderIndex }) { routineExercise ->
                     val exercise = exerciseMap[routineExercise.exerciseId]
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Tile {
                         Row(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
@@ -208,9 +200,6 @@ fun RoutineDetailScreen(
                         }
                     }
                 }
-
-                // Bottom spacing for FAB
-                item { Spacer(modifier = Modifier.height(80.dp)) }
             }
         }
     }

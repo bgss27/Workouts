@@ -36,7 +36,7 @@ fun HeroCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
+            .clip(MaterialTheme.shapes.medium)
             .background(
                 Brush.linearGradient(
                     colors = listOf(HeroGradientStart, HeroGradientEnd),

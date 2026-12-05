@@ -53,7 +53,7 @@ struct ExercisesView: View {
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 2)
                                     .background(Color.accentColor.opacity(0.15))
-                                    .cornerRadius(10)
+                                    .clipShape(Capsule())
                             }
                         }
                     }
@@ -210,7 +210,7 @@ struct ExerciseRow: View {
                                     .padding(.horizontal, 5).padding(.vertical, 1)
                                     .background(Color.fitSecondary.opacity(0.2))
                                     .foregroundStyle(Color.fitSecondary)
-                                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                                    .fitBadgeShape()
                             }
                         }
                     }
@@ -232,7 +232,7 @@ struct ExerciseRow: View {
                     // Exercise images from wger API
                     ExerciseImageGalleryView(exerciseName: exercise.name)
                         .frame(height: 200)
-                        .cornerRadius(10)
+                        .fitControlShape()
 
                     // Muscles
                     HStack(spacing: 8) {
@@ -293,12 +293,12 @@ struct ExerciseRow: View {
                         Text(exercise.muscleGroup.displayName)
                             .font(.caption2.bold())
                             .padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(Color.accentColor.opacity(0.15)).cornerRadius(8)
+                            .background(Color.accentColor.opacity(0.15)).clipShape(Capsule())
                         if let secondary = exercise.secondaryMuscleGroup {
                             Text(secondary.displayName)
                                 .font(.caption2.bold())
                                 .padding(.horizontal, 8).padding(.vertical, 3)
-                                .background(Color.teal.opacity(0.15)).cornerRadius(8)
+                                .background(Color.teal.opacity(0.15)).clipShape(Capsule())
                         }
                     }
                 }

@@ -1,5 +1,7 @@
 package com.fittrack.app.ui.paywall
 
+import com.fittrack.app.ui.components.LabelBadge
+import com.fittrack.app.ui.components.PrimaryButton
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -71,15 +73,12 @@ fun ProLockedOverlay(
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
         Spacer(modifier = Modifier.height(24.dp))
-        Button(onClick = onUpgradeClick) {
-            Icon(
-                Icons.Default.Star,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Upgrade to Pro")
-        }
+        PrimaryButton(
+            text = "Upgrade to Pro",
+            icon = Icons.Default.Star,
+            onClick = onUpgradeClick,
+            modifier = Modifier.widthIn(max = 280.dp),
+        )
     }
 }
 
@@ -88,18 +87,5 @@ fun ProLockedOverlay(
  */
 @Composable
 fun ProBadge(modifier: Modifier = Modifier) {
-    AssistChip(
-        onClick = {},
-        label = {
-            Text("PRO", style = MaterialTheme.typography.labelSmall)
-        },
-        leadingIcon = {
-            Icon(
-                Icons.Default.Star,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp)
-            )
-        },
-        modifier = modifier
-    )
+    LabelBadge(text = "PRO", icon = Icons.Default.Star, modifier = modifier)
 }

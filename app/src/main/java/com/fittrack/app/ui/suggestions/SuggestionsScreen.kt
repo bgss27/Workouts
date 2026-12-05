@@ -1,5 +1,7 @@
 package com.fittrack.app.ui.suggestions
 
+import com.fittrack.app.ui.components.ScreenGutter
+import com.fittrack.app.ui.components.Tile
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -71,13 +73,13 @@ fun SuggestionsScreen(
                         Text(
                             text = "Based on Your Progress",
                             style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 8.dp)
                         )
                     }
                     items(suggestions) { suggestion ->
                         SuggestionCard(
                             suggestion = suggestion,
-                            modifier = Modifier.padding(horizontal = 16.dp)
+                            modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 6.dp)
                         )
                     }
                 }
@@ -88,16 +90,12 @@ fun SuggestionsScreen(
                         Text(
                             text = "Recommended Exercises",
                             style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 8.dp)
                         )
                     }
                     items(exerciseSuggestions) { suggestion ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                        Tile(modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 6.dp)) {
+                            Column {
                                 Text(
                                     text = suggestion.exercise.name,
                                     style = MaterialTheme.typography.titleSmall

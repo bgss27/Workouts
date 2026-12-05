@@ -84,10 +84,14 @@ private val LightColorScheme = lightColorScheme(
     error = DangerLight,
 )
 
-/** Generous radii: tiles 20, sheets/dialogs 28, inputs and pills 14. */
+/**
+ * Radii, shared with iOS: cards 20 (`medium`), controls such as fields,
+ * menus and thumbnails 12 (`small`, `extraSmall`), sheets and dialogs 28.
+ * Buttons and chips are capsules; small badges use 6 (see `FitRadius`).
+ */
 val FitTrackShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(20.dp),
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(28.dp),

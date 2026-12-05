@@ -1,6 +1,11 @@
 package com.fittrack.app.ui.progress
 
+import com.fittrack.app.ui.components.ScreenGutter
+import com.fittrack.app.ui.components.Tile
+import com.fittrack.app.ui.components.SmallPrimaryButton
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -75,11 +80,7 @@ fun ProgressScreen(
             // Chart area
             if (selectedExercise != null && displayedData.isNotEmpty()) {
                 item {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                    ) {
+                    Tile(modifier = Modifier.padding(horizontal = ScreenGutter), contentPadding = PaddingValues(0.dp)) {
                         Column {
                             ProgressChart(
                                 dataPoints = displayedData,
@@ -133,25 +134,39 @@ fun ProgressScreen(
                     Text(
                         text = "Exercises you've logged",
                         style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 8.dp)
                     )
                 }
             }
 
             items(exercises) { exercise ->
                 val spark = sparklineData[exercise.id]
-                ListItem(
-                    headlineContent = { Text(exercise.name) },
-                    supportingContent = {
-                        Text(
-                            buildString {
-                                append(exercise.muscleGroup.displayName)
-                                exercise.secondaryMuscleGroup?.let { append(" / ${it.displayName}") }
-                            }
-                        )
-                    },
-                    trailingContent = if (spark != null) {
-                        {
+                val isSelected = selectedExercise?.id == exercise.id
+                Tile(
+                    modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 4.dp),
+                    onClick = { viewModel.selectExercise(exercise) },
+                    selected = isSelected,
+                    containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(exercise.name, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                buildString {
+                                    append(exercise.muscleGroup.displayName)
+                                    exercise.secondaryMuscleGroup?.let { append(" / ${it.displayName}") }
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocalContentColor.current.copy(alpha = 0.7f),
+                            )
+                        }
+                        if (spark != null) {
                             Sparkline(
                                 values = spark.map { WeightUnits.fromKg(it, unit) },
                                 modifier = Modifier
@@ -159,16 +174,8 @@ fun ProgressScreen(
                                     .height(24.dp),
                             )
                         }
-                    } else null,
-                    modifier = Modifier.clickable { viewModel.selectExercise(exercise) },
-                    colors = if (selectedExercise?.id == exercise.id) {
-                        ListItemDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    } else {
-                        ListItemDefaults.colors()
                     }
-                )
+                }
             }
         }
     }
@@ -180,15 +187,11 @@ private fun FullHistoryUpgradeCta(
     unit: String,
     onUpgrade: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        )
+    Tile(
+        modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 8.dp),
+        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column {
             Text(
                 text = "Showing the last ${ProManager.FREE_HISTORY_DAYS} days",
                 style = MaterialTheme.typography.titleSmall
@@ -200,11 +203,7 @@ private fun FullHistoryUpgradeCta(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Button(onClick = onUpgrade) {
-                Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Unlock with Pro")
-            }
+            SmallPrimaryButton(text = "Unlock with Pro", icon = Icons.Default.Star, onClick = onUpgrade)
         }
     }
 }

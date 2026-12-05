@@ -18,8 +18,7 @@ struct UpgradeView: View {
                         .foregroundColor(.green)
                         .padding()
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.green.opacity(0.1))
-                        .cornerRadius(12)
+                        .fitCard(tint: Color.green)
                 }
 
                 featureList
@@ -39,7 +38,8 @@ struct UpgradeView: View {
                 debugToggle
                 #endif
             }
-            .padding()
+            .padding(.horizontal, Fit.gutter)
+            .padding(.vertical, 16)
         }
         .scrollContentBackground(.hidden)
         .background(Color.fitBackground)
@@ -188,8 +188,7 @@ struct UpgradeView: View {
                 ))
             }
             .padding()
-            .background(Color.red.opacity(0.05))
-            .cornerRadius(12)
+            .fitCard(tint: Color.red)
         }
     }
     #endif
@@ -231,10 +230,9 @@ struct UpgradeView: View {
                 }
             }
             .padding()
-            .background(isSelected ? Color.accentColor.opacity(0.10) : Color.fitSurfaceLow)
-            .cornerRadius(12)
+            .fitCard(tint: isSelected ? Color.accentColor : nil)
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: Fit.tileRadius, style: .continuous)
                     .stroke(isSelected ? Color.accentColor : Color.clear, lineWidth: 2)
             )
         }

@@ -308,22 +308,22 @@ private struct ExerciseEntryView: View {
                     if mode.usesWeight {
                         TextField(weightUnit, text: $set.weight)
                             .keyboardType(.decimalPad)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(FitFieldStyle())
                     }
                     if mode.usesReps {
                         TextField("Reps", text: $set.reps)
                             .keyboardType(.numberPad)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(FitFieldStyle())
                     }
                     if mode.usesDuration {
                         TextField("m:ss", text: $set.duration)
                             .keyboardType(.numbersAndPunctuation)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(FitFieldStyle())
                     }
                     if mode.usesDistance {
                         TextField(distanceUnit.rawValue, text: $set.distance)
                             .keyboardType(.decimalPad)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(FitFieldStyle())
                     }
                     Button {
                         set.isWarmup.toggle()

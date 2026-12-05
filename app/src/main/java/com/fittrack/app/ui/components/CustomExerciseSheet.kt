@@ -167,11 +167,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.FormBody(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onDelete != null) {
-            OutlinedButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.width(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Delete")
-            }
+            SmallTonalButton(
+                text = "Delete",
+                icon = Icons.Default.Delete,
+                contentColor = MaterialTheme.colorScheme.error,
+                onClick = onDelete,
+            )
         }
         Spacer(modifier = Modifier.weight(1f))
         TextButton(onClick = onDismiss) { Text("Cancel") }

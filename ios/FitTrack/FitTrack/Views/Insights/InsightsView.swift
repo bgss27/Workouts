@@ -30,7 +30,8 @@ struct InsightsView: View {
                         emptyView
                     }
                 }
-                .padding()
+                .padding(.horizontal, Fit.gutter)
+                .padding(.vertical, 16)
             }
             .scrollContentBackground(.hidden)
             .background(Color.fitBackground)
@@ -59,8 +60,7 @@ struct InsightsView: View {
                 SmallChevron()
             }
             .padding()
-            .background(Color.fitSurfaceLow)
-            .cornerRadius(12)
+            .fitCard()
         }
         .buttonStyle(.plain)
     }
@@ -120,8 +120,7 @@ struct InsightsView: View {
                 }
             }
             .padding()
-            .background(Color.fitSurfaceLow)
-            .cornerRadius(12)
+            .fitCard()
         }
         .buttonStyle(.plain)
     }
@@ -150,8 +149,7 @@ struct InsightsView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.accentColor.opacity(0.1))
-        .cornerRadius(12)
+        .fitCard(tint: Color.accentColor)
     }
 
     private var paywallFooter: some View {
@@ -172,8 +170,7 @@ struct InsightsView: View {
         }
         .padding()
         .frame(maxWidth: .infinity)
-        .background(Color.accentColor.opacity(0.1))
-        .cornerRadius(12)
+        .fitCard(tint: Color.accentColor)
     }
 
     private func detailView(_ insight: MuscleInsightData) -> some View {
@@ -186,8 +183,7 @@ struct InsightsView: View {
                 scoreItem("Sets/Wk", String(format: "%.0f", insight.weeklyVolumeSets), .accentColor)
             }
             .padding()
-            .background(Color.fitSurfaceLow)
-            .cornerRadius(12)
+            .fitCard()
 
             // Phase & Recovery
             HStack {
@@ -198,8 +194,7 @@ struct InsightsView: View {
             }
             .font(.caption)
             .padding()
-            .background(Color.fitSurfaceLow)
-            .cornerRadius(12)
+            .fitCard()
 
             if insight.isPlateaued {
                 HStack {
@@ -208,8 +203,7 @@ struct InsightsView: View {
                         .font(.caption)
                 }
                 .padding()
-                .background(Color.fitTrackWarning.opacity(0.1))
-                .cornerRadius(12)
+                .fitCard(tint: Color.fitTrackWarning)
             }
 
             // Recommendations
@@ -229,8 +223,7 @@ struct InsightsView: View {
                         }
                     }
                     .padding()
-                    .background(recColor(rec.type).opacity(0.08))
-                    .cornerRadius(12)
+                    .fitCard(tint: recColor(rec.type))
                 }
             }
 
@@ -257,8 +250,7 @@ struct InsightsView: View {
                         Text("\(ex.sessionCount) sessions").font(.caption2).opacity(0.5)
                     }
                     .padding()
-                    .background(Color.fitSurfaceLow)
-                    .cornerRadius(10)
+                    .fitCard()
                 }
             }
         }

@@ -36,6 +36,12 @@ import com.fittrack.app.di.AppModule
 import com.fittrack.app.ui.components.DetailHeader
 import com.fittrack.app.ui.components.EmptyState
 import com.fittrack.app.ui.components.MuscleGroupChipRow
+import com.fittrack.app.ui.components.PillChip
+import com.fittrack.app.ui.components.PillChipRow
+import com.fittrack.app.ui.components.ScreenGutter
+import com.fittrack.app.ui.components.SmallTonalButton
+import com.fittrack.app.ui.components.TagChip
+import com.fittrack.app.ui.components.Tile
 import kotlinx.coroutines.flow.collectLatest
 import com.fittrack.app.ui.theme.FitTrackTheme
 
@@ -90,40 +96,30 @@ fun RoutineListScreen(
                     Text(
                         text = "Days per Week",
                         style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(start = 16.dp, top = 8.dp),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        modifier = Modifier.padding(start = ScreenGutter, top = 8.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Row(
-                        modifier = Modifier
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
+                    // Same pills as the muscle-group row below.
+                    PillChipRow {
+                        PillChip(
+                            label = "All",
                             selected = selectedDays == null,
                             onClick = { viewModel.selectDaysPerWeek(null) },
-                            label = { Text("All") }
                         )
-                        FilterChip(
+                        PillChip(
+                            label = "3-Day",
                             selected = selectedDays == 3,
                             onClick = { viewModel.selectDaysPerWeek(if (selectedDays == 3) null else 3) },
-                            label = { Text("3-Day") },
-                            leadingIcon = if (selectedDays == 3) {
-                                { Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                            } else null
                         )
-                        FilterChip(
+                        PillChip(
+                            label = "5-Day",
                             selected = selectedDays == 5,
                             onClick = { viewModel.selectDaysPerWeek(if (selectedDays == 5) null else 5) },
-                            label = { Text("5-Day") },
-                            leadingIcon = if (selectedDays == 5) {
-                                { Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                            } else null
                         )
-                        FilterChip(
+                        PillChip(
+                            label = "Single Day",
                             selected = selectedDays == 0,
                             onClick = { viewModel.selectDaysPerWeek(if (selectedDays == 0) null else 0) },
-                            label = { Text("Single Day") }
                         )
                     }
                 }
@@ -158,15 +154,11 @@ fun RoutineListScreen(
                     val difficulty = sortedDays.firstOrNull()?.routine?.difficulty ?: "intermediate"
 
                     item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer
-                            )
+                        Tile(
+                            modifier = Modifier.padding(start = ScreenGutter, end = ScreenGutter, top = 12.dp, bottom = 6.dp),
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -179,27 +171,15 @@ fun RoutineListScreen(
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            AssistChip(
-                                                onClick = {},
-                                                label = { Text("${daysCount}x/week") }
-                                            )
-                                            AssistChip(
-                                                onClick = {},
-                                                label = { Text(difficulty.replaceFirstChar { it.uppercase() }) }
-                                            )
+                                            TagChip("${daysCount}x/week")
+                                            TagChip(difficulty.replaceFirstChar { it.uppercase() })
                                         }
                                     }
-                                    FilledTonalButton(
-                                        onClick = { viewModel.addProgramToPlan(programName) }
-                                    ) {
-                                        Icon(
-                                            Icons.Default.EventNote,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Add to Plan")
-                                    }
+                                    SmallTonalButton(
+                                        text = "Add to Plan",
+                                        icon = Icons.Default.EventNote,
+                                        onClick = { viewModel.addProgramToPlan(programName) },
+                                    )
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
@@ -213,13 +193,12 @@ fun RoutineListScreen(
 
                     items(sortedDays) { routineWithExercises ->
                         val routine = routineWithExercises.routine
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 32.dp, end = 16.dp, top = 2.dp, bottom = 2.dp)
-                                .clickable { onRoutineClick(routine.id) }
+                        Tile(
+                            modifier = Modifier.padding(start = ScreenGutter + 16.dp, end = ScreenGutter, top = 4.dp, bottom = 4.dp),
+                            onClick = { onRoutineClick(routine.id) },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
+                            Column {
                                 Text(
                                     text = routine.name,
                                     style = MaterialTheme.typography.titleSmall
@@ -248,7 +227,7 @@ fun RoutineListScreen(
                         Text(
                             text = "Single Day Routines",
                             style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(start = ScreenGutter, end = ScreenGutter, top = 20.dp, bottom = 6.dp)
                         )
                     }
 
@@ -329,13 +308,15 @@ private fun StandaloneRoutineCard(
     indent: Boolean = false,
 ) {
     val routine = routineWithExercises.routine
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = if (indent) 32.dp else 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+    Tile(
+        modifier = Modifier.padding(
+            start = if (indent) ScreenGutter + 16.dp else ScreenGutter,
+            end = ScreenGutter, top = 6.dp, bottom = 6.dp,
+        ),
+        onClick = onClick,
+        onLongClick = onLongClick,
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -346,7 +327,10 @@ private fun StandaloneRoutineCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f)
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     IconButton(onClick = onAddToPlan) {
                         Icon(
                             Icons.Default.Add,
@@ -354,15 +338,7 @@ private fun StandaloneRoutineCard(
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
-                    AssistChip(
-                        onClick = {},
-                        label = {
-                            Text(
-                                routine.difficulty.replaceFirstChar { it.uppercase() },
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
-                    )
+                    TagChip(routine.difficulty.replaceFirstChar { it.uppercase() })
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
@@ -395,7 +371,7 @@ private fun FolderHeader(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle)
-            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
+            .padding(start = ScreenGutter, end = 4.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -488,10 +464,11 @@ private fun MoveToFolderSheet(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     modifier = Modifier.weight(1f),
                 )
-                FilledTonalButton(
+                SmallTonalButton(
+                    text = "Create",
                     onClick = { onSelect(newName.trim()) },
                     enabled = newName.isNotBlank(),
-                ) { Text("Create") }
+                )
             }
             if (currentFolder != null) {
                 TextButton(onClick = { onSelect(null) }) {

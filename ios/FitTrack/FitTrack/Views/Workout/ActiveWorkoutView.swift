@@ -1306,7 +1306,7 @@ private struct SetRowView: View {
         .padding(.vertical, 2)
         .padding(.horizontal, 2)
         .background(self.set.isCompleted ? Color.fitTrackSuccess.opacity(0.15) : Color.clear)
-        .cornerRadius(8)
+        .fitControlShape()
         .animation(.easeInOut(duration: 0.22), value: self.set.isCompleted)
         .onChange(of: self.set.setType) { _, type in
             // Warm-ups carry no RPE.
@@ -1413,16 +1413,14 @@ private struct RestBar: View {
                     .frame(minWidth: 56, minHeight: 44)
                     .background(Color.fitPrimary)
                     .foregroundStyle(Color.fitOnPrimary)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clipShape(Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Skip rest")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(Color.fitSurfaceLow)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.fitOutline, lineWidth: 1))
+        .fitCard()
     }
 
     private func restButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -1433,7 +1431,7 @@ private struct RestBar: View {
                 .frame(minWidth: 48, minHeight: 44)
                 .background(Color.fitSurfaceHigh)
                 .foregroundStyle(Color.primary)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -1455,7 +1453,7 @@ private struct UndoBar: View {
         }
         .padding(.horizontal, 14)
         .background(Color.fitSurfaceHigh)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .fitControlShape()
     }
 }
 
@@ -1480,9 +1478,7 @@ private struct StatusStrip: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(16)
-        .background(Color.fitSurfaceLow)
-        .clipShape(RoundedRectangle(cornerRadius: Fit.tileRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Fit.tileRadius, style: .continuous).stroke(Color.fitOutline, lineWidth: 1))
+        .fitCard()
     }
 
     private func formatElapsed(_ interval: TimeInterval) -> String {
@@ -1506,7 +1502,7 @@ private struct SetField: View {
             .monospacedDigit()
             .padding(.vertical, 8)
             .background(Color.fitSurfaceHigh)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .fitControlShape()
     }
 }
 
@@ -1519,7 +1515,7 @@ private struct DonePill: View {
             .padding(.vertical, 2)
             .background(Color.fitPrimary)
             .foregroundStyle(Color.fitOnPrimary)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .fitBadgeShape()
     }
 }
 // MARK: - Swap exercise sheet
@@ -1682,7 +1678,7 @@ private struct RpeRow: View {
                         .frame(width: 40, height: 32)
                         .background(rpe == value ? Color.fitPrimary : Color.fitSurfaceHigh)
                         .foregroundStyle(rpe == value ? Color.fitOnPrimary : Color.primary)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -1701,7 +1697,7 @@ private struct SupersetBadge: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
-        .accentFill(cornerRadius: 4)
+        .accentFill(cornerRadius: Fit.badgeRadius)
     }
 }
 
@@ -1731,7 +1727,7 @@ private struct ExercisePickerThumbnail: View {
             }
         }
         .frame(width: 40, height: 40)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .fitControlShape()
     }
 
     private var placeholder: some View {
@@ -1811,8 +1807,7 @@ private struct RestTimerSheet: View {
                     Button(preset.label) {
                         endsAt = Date().addingTimeInterval(TimeInterval(preset.seconds))
                     }
-                    .buttonStyle(.bordered)
-                    .frame(maxWidth: .infinity)
+                    .buttonStyle(CompactButtonStyle(level: .tonal, fillsWidth: true))
                 }
             }
             .padding(.horizontal)
@@ -1823,10 +1818,8 @@ private struct RestTimerSheet: View {
                     dismiss()
                 } label: {
                     Label("Cancel timer", systemImage: "stop.fill")
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.secondary)
+                .buttonStyle(TonalButtonStyle())
                 .padding(.horizontal)
             }
 

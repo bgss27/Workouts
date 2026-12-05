@@ -36,6 +36,7 @@ import com.fittrack.app.ui.components.Overline
 import com.fittrack.app.ui.guide.FeatureCatalog
 import com.fittrack.app.ui.guide.WhatsNewSheet
 import com.fittrack.app.ui.components.PillChip
+import com.fittrack.app.ui.components.SmallTonalButton
 import com.fittrack.app.ui.components.RowDivider
 import com.fittrack.app.ui.components.ScreenGutter
 import com.fittrack.app.ui.components.ScreenHeader
@@ -634,7 +635,7 @@ private fun ProfileHero(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        PillChip(label = "Upgrade", selected = true, onClick = onUpgrade)
+                        SmallTonalButton(text = "Upgrade", onClick = onUpgrade)
                     }
                 }
             }
@@ -786,9 +787,9 @@ private fun CsvExportRow(
         icon = Icons.Default.Download,
         trailing = {
             if (isPro) {
-                PillChip(label = "Export", selected = true, onClick = onExport)
+                SmallTonalButton(text = "Export", onClick = onExport)
             } else {
-                PillChip(label = "Upgrade", selected = false, onClick = onUpgrade)
+                SmallTonalButton(text = "Upgrade", onClick = onUpgrade)
             }
         },
     )
@@ -820,10 +821,10 @@ private fun HealthConnectRow(
         iconTint = FitTrackTheme.colors.info,
         trailing = {
             when {
-                !isPro -> PillChip(label = "Upgrade", selected = false, onClick = onUpgrade)
+                !isPro -> SmallTonalButton(text = "Upgrade", onClick = onUpgrade)
                 availability == HealthConnectAvailability.NOT_INSTALLED ->
-                    PillChip(label = "Install", selected = false, onClick = onInstall)
-                !granted -> PillChip(label = "Connect", selected = true, onClick = onConnect)
+                    SmallTonalButton(text = "Install", onClick = onInstall)
+                !granted -> SmallTonalButton(text = "Connect", onClick = onConnect)
                 else -> Switch(checked = enabled, onCheckedChange = onToggle)
             }
         },

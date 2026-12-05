@@ -22,7 +22,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fittrack.app.data.WeightUnits
+import com.fittrack.app.ui.components.CardGap
 import com.fittrack.app.ui.components.DetailHeader
+import com.fittrack.app.ui.components.ExercisePickerSheet
+import com.fittrack.app.ui.components.ScreenGutter
+import com.fittrack.app.ui.components.Tile
+import com.fittrack.app.ui.components.TonalButton
+import com.fittrack.app.ui.components.fitTextFieldColors
 import com.fittrack.app.data.entity.MuscleGroup
 import com.fittrack.app.di.AppModule
 import java.time.LocalDate
@@ -80,8 +86,8 @@ fun LogPastWorkoutScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = ScreenGutter, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(CardGap),
         ) {
             item {
                 Text("When", style = MaterialTheme.typography.labelLarge)
@@ -117,26 +123,25 @@ fun LogPastWorkoutScreen(
                 )
             }
             item {
-                Button(
+                TonalButton(
+                    text = "Add Exercise",
+                    icon = Icons.Default.Add,
                     onClick = { showExercisePicker = true },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Add Exercise")
-                }
+                )
             }
             item {
                 Text("Notes (optional)", style = MaterialTheme.typography.labelLarge)
             }
             item {
-                OutlinedTextField(
+                TextField(
                     value = state.notes,
                     onValueChange = viewModel::setNotes,
                     placeholder = { Text("How did it go?") },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                     maxLines = 5,
+                    shape = MaterialTheme.shapes.small,
+                    colors = fitTextFieldColors(),
                 )
             }
         }
@@ -165,15 +170,24 @@ fun LogPastWorkoutScreen(
         )
     }
     if (showExercisePicker) {
+        val filtered = remember(state.availableExercises, state.pickerMuscleGroup, state.pickerQuery) {
+            state.availableExercises.filter { ex ->
+                val mg = state.pickerMuscleGroup == null || ex.muscleGroup == state.pickerMuscleGroup
+                val q = state.pickerQuery.isBlank() || ex.name.contains(state.pickerQuery, ignoreCase = true)
+                mg && q
+            }
+        }
         ExercisePickerSheet(
-            state = state,
-            onGroupChange = viewModel::setPickerMuscleGroup,
-            onQueryChange = viewModel::setPickerQuery,
+            exercises = filtered,
             onPick = { ex ->
                 viewModel.addExercise(ex)
                 showExercisePicker = false
             },
             onDismiss = { showExercisePicker = false },
+            query = state.pickerQuery,
+            onQueryChange = viewModel::setPickerQuery,
+            selectedGroup = state.pickerMuscleGroup,
+            onGroupChange = viewModel::setPickerMuscleGroup,
         )
     }
 
@@ -206,8 +220,8 @@ private fun WhenCard(
         val span = if (e >= s) e - s else (24 * 3600) - s + e
         span / 60
     }
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Tile {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ClickableRow("Date", date.format(dateFmt), onClick = onDate)
             HorizontalDivider()
             ClickableRow("Start", startTime.format(timeFmt), onClick = onStart)
@@ -244,8 +258,8 @@ private fun PastExerciseCard(
     onUpdateSet: (String, (PastSetEntry) -> PastSetEntry) -> Unit,
     onRemoveExercise: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Tile {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(entry.exercise.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -270,42 +284,50 @@ private fun PastExerciseCard(
                     )
                     val mode = entry.exercise.trackingMode
                     if (mode.usesWeight) {
-                        OutlinedTextField(
+                        TextField(
                             value = set.weight,
                             onValueChange = { v -> onUpdateSet(set.id) { it.copy(weight = v) } },
                             placeholder = { Text(if (entry.exercise.usesBodyweightPlaceholder) "BW" else weightUnit) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
+                            shape = MaterialTheme.shapes.small,
+                            colors = fitTextFieldColors(),
                             modifier = Modifier.weight(1f),
                         )
                     }
                     if (mode.usesReps) {
-                        OutlinedTextField(
+                        TextField(
                             value = set.reps,
                             onValueChange = { v -> onUpdateSet(set.id) { it.copy(reps = v) } },
                             placeholder = { Text("Reps") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
+                            shape = MaterialTheme.shapes.small,
+                            colors = fitTextFieldColors(),
                             modifier = Modifier.weight(1f),
                         )
                     }
                     if (mode.usesDuration) {
-                        OutlinedTextField(
+                        TextField(
                             value = set.duration,
                             onValueChange = { v -> onUpdateSet(set.id) { it.copy(duration = com.fittrack.app.data.DurationFormat.sanitize(v)) } },
                             placeholder = { Text("m:ss") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                             singleLine = true,
+                            shape = MaterialTheme.shapes.small,
+                            colors = fitTextFieldColors(),
                             modifier = Modifier.weight(1f),
                         )
                     }
                     if (mode.usesDistance) {
-                        OutlinedTextField(
+                        TextField(
                             value = set.distance,
                             onValueChange = { v -> onUpdateSet(set.id) { it.copy(distance = v.filter { c -> c.isDigit() || c == '.' }) } },
                             placeholder = { Text(com.fittrack.app.data.DistanceUnits.label(mode, weightUnit)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
+                            shape = MaterialTheme.shapes.small,
+                            colors = fitTextFieldColors(),
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -392,65 +414,4 @@ private fun PastTimePickerSheet(
         title = { Text("Pick a time") },
         text = { TimePicker(state = state) },
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ExercisePickerSheet(
-    state: LogPastUiState,
-    onGroupChange: (MuscleGroup?) -> Unit,
-    onQueryChange: (String) -> Unit,
-    onPick: (com.fittrack.app.data.entity.Exercise) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val filtered = remember(state.availableExercises, state.pickerMuscleGroup, state.pickerQuery) {
-        state.availableExercises.filter { ex ->
-            val mg = state.pickerMuscleGroup == null || ex.muscleGroup == state.pickerMuscleGroup
-            val q = state.pickerQuery.isBlank() || ex.name.contains(state.pickerQuery, ignoreCase = true)
-            mg && q
-        }
-    }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text("Add Exercise", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = state.pickerQuery,
-                onValueChange = onQueryChange,
-                placeholder = { Text("Search…") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(8.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    FilterChip(
-                        selected = state.pickerMuscleGroup == null,
-                        onClick = { onGroupChange(null) },
-                        label = { Text("All") }
-                    )
-                }
-                items(MuscleGroup.entries.toTypedArray()) { g ->
-                    FilterChip(
-                        selected = state.pickerMuscleGroup == g,
-                        onClick = { onGroupChange(if (state.pickerMuscleGroup == g) null else g) },
-                        label = { Text(g.displayName) }
-                    )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
-                items(filtered, key = { it.id }) { exercise ->
-                    ListItem(
-                        headlineContent = { Text(exercise.name) },
-                        supportingContent = { Text(exercise.muscleGroup.displayName, style = MaterialTheme.typography.bodySmall) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onPick(exercise) },
-                    )
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-        }
-    }
 }

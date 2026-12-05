@@ -78,8 +78,7 @@ struct HomeView: View {
                                 Image(systemName: "chevron.right").opacity(0.5)
                             }
                             .padding()
-                            .background(.ultraThinMaterial)
-                            .cornerRadius(12)
+                            .fitCard()
                         }
                         .buttonStyle(.plain)
                     }
@@ -116,8 +115,7 @@ struct HomeView: View {
                             Image(systemName: "chevron.right").opacity(0.5)
                         }
                         .padding()
-                        .background(Color.fitSurfaceLow)
-                        .cornerRadius(12)
+                        .fitCard()
                     }
                     .buttonStyle(.plain)
 
@@ -127,7 +125,8 @@ struct HomeView: View {
                     // Recent workouts
                     recentWorkoutsSection
                 }
-                .padding()
+                .padding(.horizontal, Fit.gutter)
+                .padding(.vertical, 16)
             }
             .fitScreenBackground()
             .navigationTitle("FitTrack")
@@ -364,8 +363,7 @@ struct HomeView: View {
                             }
                             .padding()
                             .frame(width: 170)
-                            .background(Color.fitSurfaceLow)
-                            .cornerRadius(12)
+                            .fitCard()
                         }
                         .buttonStyle(.plain)
                     }
@@ -386,8 +384,7 @@ struct HomeView: View {
                 Image(systemName: "chevron.right").opacity(0.5)
             }
             .padding()
-            .background(Color.fitSurfaceLow)
-            .cornerRadius(12)
+            .fitCard()
         }
         .buttonStyle(.plain)
     }
@@ -475,13 +472,13 @@ struct HomeView: View {
 
     private func quickActionCard(icon: String, label: String) -> some View {
         VStack(spacing: 4) {
-            Image(systemName: icon)
-            Text(label).font(.caption2)
+            // Fixed icon box so the four tiles are the same height.
+            Image(systemName: icon).frame(height: 24)
+            Text(label).font(.caption2).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .background(Color.fitSurfaceLow)
-        .cornerRadius(10)
+        .fitCard()
     }
 
     private var recentWorkoutsSection: some View {
@@ -510,8 +507,7 @@ struct HomeView: View {
                         }
                     }
                     .padding()
-                    .background(Color.fitSurfaceLow)
-                    .cornerRadius(10)
+                    .fitCard()
                 }
             }
         }
@@ -536,7 +532,7 @@ private struct StepsCard: View {
                     .foregroundColor(.blue)
                     .frame(width: 40, height: 40)
                     .background(Color.blue.opacity(0.15))
-                    .cornerRadius(12)
+                    .fitControlShape()
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Steps").font(.subheadline.bold())
                     Text(subtitle)
@@ -546,7 +542,7 @@ private struct StepsCard: View {
                 Spacer()
                 if promptNeeded {
                     Button("Connect", action: onConnect)
-                        .buttonStyle(AccentButtonStyle(size: .small))
+                        .buttonStyle(CompactButtonStyle(level: .tonal, size: .small))
                 }
             }
             if !promptNeeded, let summary {
@@ -565,8 +561,7 @@ private struct StepsCard: View {
             }
         }
         .padding()
-        .background(Color.fitSurfaceLow)
-        .cornerRadius(12)
+        .fitCard()
     }
 
     private var subtitle: String {
@@ -581,7 +576,7 @@ private struct StepsCard: View {
         return HStack(alignment: .bottom, spacing: 4) {
             ForEach(Array(daily.enumerated()), id: \.offset) { index, value in
                 let fraction = max(CGFloat(value) / CGFloat(maxValue), 0.08)
-                RoundedRectangle(cornerRadius: 3)
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
                     .fill(index == daily.count - 1 ? Color.accentColor : Color.secondary.opacity(0.3))
                     .frame(width: 10, height: 40 * fraction)
             }
@@ -753,7 +748,7 @@ struct ExerciseProgressView: View {
 
                 Text("Select an exercise to view progress")
                     .font(.subheadline.bold())
-                    .padding(.horizontal)
+                    .padding(.horizontal, Fit.gutter)
 
                 if historyLoaded && filteredExercises.isEmpty {
                     Text(selectedMuscleGroup == nil
@@ -761,10 +756,10 @@ struct ExerciseProgressView: View {
                          : "No logged exercises for this muscle group yet.")
                         .font(.caption)
                         .foregroundStyle(Color.fitOnSurfaceVariant)
-                        .padding(.horizontal)
+                        .padding(.horizontal, Fit.gutter)
                 }
 
-                LazyVStack(spacing: 4) {
+                LazyVStack(spacing: 8) {
                     ForEach(filteredExercises, id: \.persistentModelID) { exercise in
                         Button { selectedExercise = exercise } label: {
                             HStack {
@@ -783,20 +778,17 @@ struct ExerciseProgressView: View {
                                 }
                             }
                             .padding()
-                            .background(
-                                selectedExercise?.persistentModelID == exercise.persistentModelID
-                                    ? Color.accentColor.opacity(0.1)
-                                    : Color.fitSurfaceLow
-                            )
-                            .cornerRadius(10)
+                            .fitCard(tint: selectedExercise?.persistentModelID == exercise.persistentModelID
+                                     ? Color.accentColor : nil)
                         }
                         .buttonStyle(.plain)
-                        .padding(.horizontal)
+                        .padding(.horizontal, Fit.gutter)
                     }
                 }
             }
             .padding(.vertical)
         }
+        .fitScreenBackground()
         .navigationTitle("Progress")
         .navigationBarTitleDisplayMode(.inline)
         // Precompute sparkline data when the workout set changes. Runs off
@@ -837,7 +829,7 @@ struct ExerciseProgressView: View {
                     }
                 }
             }
-            .padding(.horizontal)
+            .padding(.horizontal, Fit.gutter)
         }
     }
 
@@ -885,10 +877,9 @@ struct ExerciseProgressView: View {
                     .padding(.horizontal)
             }
         }
-        .padding(.vertical, 12)
-        .background(Color.fitSurfaceLow)
-        .cornerRadius(12)
-        .padding(.horizontal)
+        .padding(.vertical, Fit.cardPadding)
+        .fitCard()
+        .padding(.horizontal, Fit.gutter)
     }
 }
 
@@ -915,8 +906,7 @@ private struct FullHistoryUpgradeCta: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.accentColor.opacity(0.1))
-        .cornerRadius(12)
+        .fitCard(tint: Color.accentColor)
     }
 }
 

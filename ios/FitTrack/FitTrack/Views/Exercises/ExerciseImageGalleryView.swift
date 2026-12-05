@@ -15,8 +15,8 @@ struct ExerciseImageGalleryView: View {
                 Text("No images available").font(.caption).foregroundColor(.secondary)
             }
             .frame(maxWidth: .infinity, minHeight: 100)
-            .background(Color(.secondarySystemBackground))
-            .cornerRadius(10)
+            .background(Color.fitSurfaceHigh)
+            .fitControlShape()
         } else {
             VStack(spacing: 0) {
                 TabView(selection: $currentPage) {
@@ -52,8 +52,8 @@ struct ExerciseImageGalleryView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
             }
-            .background(Color(.secondarySystemBackground))
-            .cornerRadius(10)
+            .background(Color.fitSurfaceHigh)
+            .fitControlShape()
         }
     }
 }

@@ -14,6 +14,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fittrack.app.data.entity.Equipment
 import com.fittrack.app.data.entity.MuscleGroup
+import com.fittrack.app.ui.components.PillChip
+import com.fittrack.app.ui.components.PrimaryButton
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -26,7 +28,9 @@ fun HomeWorkoutSheet(
     var selectedGroup by remember { mutableStateOf(defaultGroup ?: MuscleGroup.CHEST) }
     var selectedEquipment by remember { mutableStateOf(defaultEquipment.ifEmpty { setOf(Equipment.BODYWEIGHT) }) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // Fully expanded so "Generate workout" is never cut off at half height.
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -53,10 +57,10 @@ fun HomeWorkoutSheet(
             Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(MuscleGroup.entries.toTypedArray()) { group ->
-                    FilterChip(
+                    PillChip(
+                        label = group.displayName,
                         selected = selectedGroup == group,
                         onClick = { selectedGroup = group },
-                        label = { Text(group.displayName) },
                     )
                 }
             }
@@ -64,19 +68,21 @@ fun HomeWorkoutSheet(
             Spacer(Modifier.height(16.dp))
             Text("Equipment available", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(6.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Equipment.entries.filter { it != Equipment.OTHER }.forEach { eq ->
                     val selected = eq in selectedEquipment
-                    FilterChip(
+                    PillChip(
+                        label = eq.displayName,
                         selected = selected,
+                        multiSelect = true,
+                        leadingIcon = if (selected) Icons.Default.Check else null,
                         onClick = {
                             selectedEquipment = if (selected) selectedEquipment - eq
                             else selectedEquipment + eq
                         },
-                        label = { Text(eq.displayName) },
-                        leadingIcon = if (selected) {
-                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                        } else null,
                     )
                 }
             }
@@ -88,13 +94,11 @@ fun HomeWorkoutSheet(
             )
 
             Spacer(Modifier.height(20.dp))
-            Button(
+            PrimaryButton(
+                text = "Generate workout",
                 onClick = { onGenerate(selectedGroup, selectedEquipment) },
                 enabled = selectedEquipment.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Generate workout")
-            }
+            )
             Spacer(Modifier.height(20.dp))
         }
     }

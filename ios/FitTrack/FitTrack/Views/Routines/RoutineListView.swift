@@ -52,7 +52,7 @@ struct RoutineListView: View {
                             PillChip(label: "5-Day", selected: selectedDays == 5) { selectedDays = selectedDays == 5 ? nil : 5 }
                             PillChip(label: "Single Day", selected: selectedDays == 0) { selectedDays = selectedDays == 0 ? nil : 0 }
                         }
-                        .padding(.horizontal)
+                        .padding(.horizontal, Fit.gutter)
                     }
 
                     // Programs
@@ -60,7 +60,7 @@ struct RoutineListView: View {
                         let sorted = days.sorted { $0.dayOrder < $1.dayOrder }
                         let daysCount = sorted.first?.daysPerWeek ?? 0
 
-                        VStack(spacing: 4) {
+                        VStack(spacing: 8) {
                             // Program header
                             HStack {
                                 VStack(alignment: .leading) {
@@ -70,11 +70,10 @@ struct RoutineListView: View {
                                 }
                                 Spacer()
                                 Button("Add to Plan") { addProgramToPlan(programName, sorted) }
-                                    .buttonStyle(AccentButtonStyle(size: .small))
+                                    .buttonStyle(CompactButtonStyle(level: .tonal, size: .small))
                             }
                             .padding()
-                            .background(Color.accentColor.opacity(0.1))
-                            .cornerRadius(12)
+                            .fitCard(tint: Color.accentColor)
 
                             // Days
                             ForEach(sorted, id: \.self) { routine in
@@ -87,30 +86,30 @@ struct RoutineListView: View {
                                         Spacer()
                                         Text("\(routine.exercises.count) ex").font(.caption).foregroundColor(.accentColor)
                                     }
-                                    .padding(12)
-                                    .background(Color.fitSurfaceLow)
-                                    .cornerRadius(8)
+                                    .padding(.horizontal, Fit.cardPadding)
+                                    .padding(.vertical, 12)
+                                    .fitCard()
                                 }
                                 .buttonStyle(.plain)
                                 .padding(.leading, 16)
                             }
                         }
-                        .padding(.horizontal)
+                        .padding(.horizontal, Fit.gutter)
                     }
 
                     // Standalone: unfiled first, then one collapsible group per folder.
                     if !standaloneRoutines.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Single Day Routines").font(.headline).padding(.horizontal)
+                            Text("Single Day Routines").font(.headline).padding(.horizontal, Fit.gutter)
 
                             ForEach(unfiledRoutines, id: \.self) { routine in
                                 standaloneRow(routine)
-                                    .padding(.horizontal)
+                                    .padding(.horizontal, Fit.gutter)
                             }
 
                             ForEach(folders, id: \.0) { name, items in
                                 folderHeader(name, count: items.count)
-                                    .padding(.horizontal)
+                                    .padding(.horizontal, Fit.gutter)
                                 if !collapsedFolders.contains(name) {
                                     ForEach(items, id: \.self) { routine in
                                         standaloneRow(routine)
@@ -142,7 +141,7 @@ struct RoutineListView: View {
             .overlay(alignment: .bottom) {
                 if let msg = toastMessage {
                     Text(msg).font(.caption.bold()).padding(12)
-                        .background(.ultraThinMaterial).cornerRadius(20)
+                        .background(.ultraThinMaterial).clipShape(Capsule())
                         .padding(.bottom, 20)
                         .onAppear {
                             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { toastMessage = nil }
@@ -170,8 +169,7 @@ struct RoutineListView: View {
                 }
             }
             .padding()
-            .background(Color.fitSurfaceLow)
-            .cornerRadius(12)
+            .fitCard()
         }
         .buttonStyle(.plain)
         .contextMenu {

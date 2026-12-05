@@ -76,7 +76,7 @@ struct SetTypeBadge: View {
                 .frame(width: 28, height: 28)
                 .background(setType == .working ? Color.fitSurfaceHigh : tint.opacity(0.18))
                 .foregroundStyle(tint)
-                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .fitBadgeShape()
                 // 44 pt target around the 28 pt badge.
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -132,7 +132,7 @@ struct ProgressionChip: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .background(Color.fitSurfaceHigh)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .fitControlShape()
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(target.label(unit: weightUnit)). \(target.reason)")
     }

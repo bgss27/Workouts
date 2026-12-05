@@ -36,8 +36,7 @@ struct SuggestionCard: View {
                 }
             }
             .padding()
-            .background(accentColor.opacity(0.1))
-            .cornerRadius(12)
+            .fitCard(tint: accentColor)
         }
         .buttonStyle(.plain)
         .disabled(!isActionable)

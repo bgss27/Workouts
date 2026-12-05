@@ -1,5 +1,11 @@
 package com.fittrack.app.ui.insights
 
+import com.fittrack.app.ui.components.ScreenGutter
+import com.fittrack.app.ui.components.Tile
+import com.fittrack.app.ui.components.TagChip
+import com.fittrack.app.ui.components.SmallPrimaryButton
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -100,7 +106,7 @@ fun MuscleInsightScreen(
                         Text(
                             "ML Recommendations",
                             style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 8.dp)
                         )
                     }
                     items(insight.recommendations) { rec ->
@@ -113,7 +119,7 @@ fun MuscleInsightScreen(
                         Text(
                             "Per-Exercise Analysis",
                             style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 8.dp)
                         )
                     }
                     items(insight.exerciseInsights) { exInsight ->
@@ -130,7 +136,7 @@ fun MuscleInsightScreen(
                     Text(
                         "Muscle Group Scores",
                         style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 8.dp)
                     )
                 }
                 if (isPro) {
@@ -167,14 +173,8 @@ fun MuscleInsightScreen(
 @Composable
 private fun WeeklyVolumeTile(report: WeeklyVolumeReport?, onClick: () -> Unit) {
     val c = FitTrackTheme.colors
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clickable(onClick = onClick),
-    ) {
+    Tile(modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 8.dp), onClick = onClick) {
         Row(
-            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -206,15 +206,11 @@ private fun InsightsPaywallTeaser(
 ) {
     val displayNames = lockedGroupNames.take(4).joinToString(", ") +
         if (lockedGroupNames.size > 4) ", and ${lockedGroupNames.size - 4} more" else ""
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        )
+    Tile(
+        modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 6.dp),
+        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -237,31 +233,18 @@ private fun InsightsPaywallTeaser(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Button(onClick = onUpgrade) {
-                Icon(
-                    Icons.Default.Star,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Unlock with Pro")
-            }
+            SmallPrimaryButton(text = "Unlock with Pro", icon = Icons.Default.Star, onClick = onUpgrade)
         }
     }
 }
 
 @Composable
 private fun InsightsPaywallFooter(onUpgrade: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        )
+    Tile(
+        modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 12.dp),
+        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -275,38 +258,26 @@ private fun InsightsPaywallFooter(onUpgrade: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Button(onClick = onUpgrade) {
-                Icon(
-                    Icons.Default.Star,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Upgrade to Pro")
-            }
+            SmallPrimaryButton(text = "Upgrade to Pro", icon = Icons.Default.Star, onClick = onUpgrade)
         }
     }
 }
 
 @Composable
 private fun InsightHeader(insight: MuscleInsight) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        )
+    Tile(
+        modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 6.dp),
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column {
             Text(
                 text = insight.muscleGroup.displayName,
                 style = MaterialTheme.typography.headlineSmall
             )
             Spacer(modifier = Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(onClick = {}, label = { Text(insight.trainingPhase.label) })
-                AssistChip(onClick = {}, label = { Text(insight.recoveryStatus.label) })
+                TagChip(insight.trainingPhase.label)
+                TagChip(insight.recoveryStatus.label)
             }
         }
     }
@@ -314,12 +285,8 @@ private fun InsightHeader(insight: MuscleInsight) {
 
 @Composable
 private fun ScoreCard(insight: MuscleInsight) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    Tile(modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 6.dp)) {
+        Column {
             Text("Overall Score", style = MaterialTheme.typography.titleSmall)
             Spacer(modifier = Modifier.height(8.dp))
             Row(
@@ -334,11 +301,14 @@ private fun ScoreCard(insight: MuscleInsight) {
             if (insight.isPlateaued) {
                 Spacer(modifier = Modifier.height(8.dp))
                 val warning = FitTrackTheme.colors.warning
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = warning.copy(alpha = 0.15f))
+                // Inner container, so the control radius rather than a card.
+                Box(
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.small)
+                        .background(warning.copy(alpha = 0.15f))
                 ) {
                     Row(
-                        modifier = Modifier.padding(8.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -365,12 +335,8 @@ private fun ScoreItem(label: String, value: String, color: Color) {
 
 @Composable
 private fun TrendCard(insight: MuscleInsight) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    Tile(modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 6.dp)) {
+        Column {
             Text("Trend Analysis", style = MaterialTheme.typography.titleSmall)
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -423,12 +389,8 @@ private fun TrendRow(label: String, trend: TrendDirection, regression: LinearReg
 
 @Composable
 private fun RecoveryCard(insight: MuscleInsight) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    Tile(modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 6.dp)) {
+        Column {
             Text("Recovery & Phase", style = MaterialTheme.typography.titleSmall)
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -481,14 +443,11 @@ private fun RecommendationCard(rec: MlRecommendation) {
         RecommendationType.RECOVERY -> Icons.Default.Hotel to semantic.danger
     }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.08f))
+    Tile(
+        modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 6.dp),
+        containerColor = color.copy(alpha = 0.08f),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
@@ -519,12 +478,8 @@ private fun RecommendationCard(rec: MlRecommendation) {
 
 @Composable
 private fun ExerciseInsightCard(insight: ExerciseInsight) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+    Tile(modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 6.dp)) {
+        Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -575,14 +530,8 @@ private fun ExerciseInsightCard(insight: ExerciseInsight) {
 
 @Composable
 private fun OverviewCard(insight: MuscleInsight, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        onClick = onClick
-    ) {
+    Tile(modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 6.dp), onClick = onClick) {
         Row(
-            modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {

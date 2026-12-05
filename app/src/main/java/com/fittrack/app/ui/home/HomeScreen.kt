@@ -1,5 +1,7 @@
 package com.fittrack.app.ui.home
 
+import com.fittrack.app.ui.components.TagChip
+import com.fittrack.app.ui.components.SmallPrimaryButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +28,7 @@ import com.fittrack.app.data.WorkoutDraftStore
 import com.fittrack.app.data.health.HealthConnectAvailability
 import com.fittrack.app.data.health.StepsSummary
 import com.fittrack.app.ui.components.PillChip
+import com.fittrack.app.ui.components.SmallTonalButton
 import com.fittrack.app.ui.components.StatValue
 import androidx.compose.foundation.layout.fillMaxHeight
 import com.fittrack.app.data.WeightUnits
@@ -285,32 +288,12 @@ fun HomeScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
-                                Button(
-                                    onClick = {
-                                        day.routine?.routine?.id?.let { onStartRoutine(it) }
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(40.dp),
-                                    shape = MaterialTheme.shapes.small,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Default.PlayArrow,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        "Start",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
+                                SmallPrimaryButton(
+                                    text = "Start",
+                                    icon = Icons.Default.PlayArrow,
+                                    onClick = { day.routine?.routine?.id?.let { onStartRoutine(it) } },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                         }
                     }
@@ -465,7 +448,7 @@ fun HomeScreen(
                             Column(
                                 modifier = Modifier
                                     .size(width = 52.dp, height = 56.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(MaterialTheme.shapes.small)
                                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
@@ -670,11 +653,7 @@ private fun PickRoutineDialog(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(opt.name, modifier = Modifier.weight(1f))
                                     if (opt.alreadyInPlan) {
-                                        AssistChip(
-                                            onClick = {},
-                                            label = { Text("In plan", style = MaterialTheme.typography.labelSmall) },
-                                            enabled = false,
-                                        )
+                                        TagChip("In plan")
                                     }
                                 }
                             },
@@ -736,11 +715,7 @@ private fun PickDayDialog(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("Day ${d.dayOrder}: ${d.routineName}", modifier = Modifier.weight(1f))
                                     if (isRecommended) {
-                                        AssistChip(
-                                            onClick = {},
-                                            label = { Text("Recommended", style = MaterialTheme.typography.labelSmall) },
-                                            enabled = false,
-                                        )
+                                        TagChip("Recommended")
                                     }
                                 }
                             },
@@ -813,7 +788,7 @@ private fun StepsTile(
                 )
             }
             if (!granted) {
-                PillChip(label = "Connect", selected = true, onClick = onConnect)
+                SmallTonalButton(text = "Connect", onClick = onConnect)
             }
         }
         if (granted && summary != null) {

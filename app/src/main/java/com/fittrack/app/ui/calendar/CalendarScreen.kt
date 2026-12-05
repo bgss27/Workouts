@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.calendar
 
+import com.fittrack.app.ui.components.SmallPrimaryButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -292,22 +293,7 @@ private fun CompactPrimaryButton(
     modifier: Modifier = Modifier,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.height(40.dp),
-        shape = MaterialTheme.shapes.small,
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ),
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-        }
-        Text(text, fontWeight = FontWeight.Bold)
-    }
+    SmallPrimaryButton(text = text, onClick = onClick, modifier = modifier, icon = icon)
 }
 
 @Composable

@@ -140,7 +140,7 @@ struct FeatureEntryText: View {
             .padding(.vertical, 1)
             .background(tint.opacity(0.2))
             .foregroundStyle(tint)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .fitBadgeShape()
     }
 }
 

@@ -12,6 +12,7 @@ struct SettingsView: View {
     @State private var importPlan: WorkoutCsvImporter.Plan?
     @State private var importMessage: String?
     @State private var showGuide = false
+    @State private var showUpgrade = false
     @State private var showWhatsNew = false
     @ObservedObject private var router = DeepLinkRouter.shared
     @AppStorage("profile_name") private var name = ""
@@ -214,6 +215,7 @@ struct SettingsView: View {
                             isEnabled: healthKit.isEnabled,
                             onAuthorize: { Task { await healthKit.requestAuthorization() } },
                             onToggle: { healthKit.setEnabled($0) },
+                            onUpgrade: { showUpgrade = true }
                         )
                     }
                 }
@@ -234,11 +236,12 @@ struct SettingsView: View {
                         Spacer()
                         if proManager.isPro {
                             Button("Export") { exportCsv() }
-                                .buttonStyle(AccentButtonStyle(size: .small))
+                                .buttonStyle(CompactButtonStyle(level: .tonal, size: .small))
                         } else {
-                            NavigationLink("Upgrade", destination: UpgradeView())
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
+                            // A Button, not a NavigationLink: a link inside a
+                            // Form row ignores its button style.
+                            Button("Upgrade") { showUpgrade = true }
+                                .buttonStyle(CompactButtonStyle(level: .tonal, size: .small))
                         }
                     }
                     HStack(spacing: 12) {
@@ -252,8 +255,7 @@ struct SettingsView: View {
                         }
                         Spacer()
                         Button("Import") { showImportPicker = true }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+                            .buttonStyle(CompactButtonStyle(level: .tonal, size: .small))
                     }
                 }
 
@@ -287,6 +289,7 @@ struct SettingsView: View {
                 if case .success(let url) = result { prepareImport(from: url) }
             }
             .navigationDestination(isPresented: $showGuide) { GuideView() }
+            .navigationDestination(isPresented: $showUpgrade) { UpgradeView() }
             .sheet(isPresented: $showWhatsNew) {
                 WhatsNewSheet { showGuide = true }
             }
@@ -346,6 +349,7 @@ private struct HealthKitRow: View {
     let isEnabled: Bool
     let onAuthorize: () -> Void
     let onToggle: (Bool) -> Void
+    let onUpgrade: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
@@ -372,12 +376,11 @@ private struct HealthKitRow: View {
     @ViewBuilder
     private var cta: some View {
         if !isPro {
-            NavigationLink("Upgrade", destination: UpgradeView())
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+            Button("Upgrade", action: onUpgrade)
+                .buttonStyle(CompactButtonStyle(level: .tonal, size: .small))
         } else if !isAuthorized {
             Button("Connect", action: onAuthorize)
-                .buttonStyle(AccentButtonStyle(size: .small))
+                .buttonStyle(CompactButtonStyle(level: .tonal, size: .small))
         } else {
             Toggle("", isOn: Binding(get: { isEnabled }, set: onToggle))
                 .labelsHidden()

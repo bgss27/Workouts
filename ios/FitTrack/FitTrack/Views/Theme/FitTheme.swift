@@ -76,10 +76,25 @@ enum ThemeMode: String, CaseIterable, Identifiable {
 
 // MARK: - Layout constants
 
+/// The whole shape and spacing vocabulary. Four radii (card, control, badge,
+/// capsule) and four gaps; nothing in `Views/` should use a literal radius.
 enum Fit {
+    /// Screen edge to content.
     static let gutter: CGFloat = 20
+    /// Cards (`Tile`, `fitCard`).
     static let tileRadius: CGFloat = 20
-    static let smallRadius: CGFloat = 12
+    /// Fields, thumbnails and containers nested inside a card.
+    static let controlRadius: CGFloat = 12
+    /// Same as `controlRadius`; older name.
+    static let smallRadius: CGFloat = controlRadius
+    /// Small text badges (PRO, NEW, CUSTOM, Superset).
+    static let badgeRadius: CGFloat = 6
+    /// Between two cards.
+    static let cardGap: CGFloat = 12
+    /// Between two sections.
+    static let sectionGap: CGFloat = 24
+    /// Inside a card.
+    static let cardPadding: CGFloat = 16
 }
 
 // MARK: - Building blocks
@@ -93,12 +108,31 @@ struct Tile<Content: View>: View {
         content()
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.fitSurfaceLow)
-            .clipShape(RoundedRectangle(cornerRadius: Fit.tileRadius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Fit.tileRadius, style: .continuous)
-                    .stroke(Color.fitOutline, lineWidth: 1)
-            )
+            .fitCard()
+    }
+}
+
+extension View {
+    /// The one card surface: low surface, card radius, hairline border. `Tile`
+    /// is this plus padding; use the modifier where the content already has
+    /// its own padding and width. With a `tint` the card is a 10% wash of
+    /// that colour (status and call-out cards) and has no border.
+    func fitCard(tint: Color? = nil) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Fit.tileRadius, style: .continuous)
+        return self
+            .background(tint.map { $0.opacity(0.10) } ?? Color.fitSurfaceLow)
+            .clipShape(shape)
+            .overlay(shape.stroke(tint == nil ? Color.fitOutline : Color.clear, lineWidth: 1))
+    }
+
+    /// Clip to the control radius (fields, thumbnails, inner containers).
+    func fitControlShape() -> some View {
+        clipShape(RoundedRectangle(cornerRadius: Fit.controlRadius, style: .continuous))
+    }
+
+    /// Clip to the badge radius (small text labels).
+    func fitBadgeShape() -> some View {
+        clipShape(RoundedRectangle(cornerRadius: Fit.badgeRadius, style: .continuous))
     }
 }
 
@@ -173,76 +207,125 @@ struct PillChip: View {
     }
 }
 
-/// Small accent label (badge, inline "Start", "Unlock with Pro"). Accent
-/// fill with the matching ink so it reads in both appearances.
+/// Small accent label (inline "Start", "Unlock with Pro", badges). Accent
+/// fill with the matching ink so it reads in both appearances. A capsule
+/// unless a radius is given (badges pass `Fit.badgeRadius`).
 struct AccentBadgeModifier: ViewModifier {
-    var cornerRadius: CGFloat = 8
+    var cornerRadius: CGFloat? = nil
     func body(content: Content) -> some View {
         content
             .background(Color.fitPrimary)
             .foregroundStyle(Color.fitOnPrimary)
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .clipShape(cornerRadius.map { AnyShape(RoundedRectangle(cornerRadius: $0, style: .continuous)) }
+                       ?? AnyShape(Capsule()))
     }
 }
 
 extension View {
     /// Accent fill + `fitOnPrimary` ink. Apply after the label's padding.
-    func accentFill(cornerRadius: CGFloat = 8) -> some View {
+    func accentFill(cornerRadius: CGFloat? = nil) -> some View {
         modifier(AccentBadgeModifier(cornerRadius: cornerRadius))
     }
 }
 
-/// Compact filled accent button that hugs its label. Replaces
-/// `.borderedProminent`, whose white label is unreadable on lime.
-struct AccentButtonStyle: ButtonStyle {
+// MARK: - Fields
+
+/// The one text field outside system forms: filled, control radius, no
+/// outline. Replaces `.roundedBorder`, which draws a system-grey box.
+struct FitFieldStyle: TextFieldStyle {
+    func _body(configuration: TextField<Self._Label>) -> some View {
+        configuration
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(Color.fitSurfaceHigh)
+            .fitControlShape()
+    }
+}
+
+// MARK: - Buttons
+//
+// One shape (capsule), three levels:
+//   Primary  accent fill. One per screen or sheet.
+//   Tonal    high-surface fill. Second actions and repeated per-row actions.
+//   Text     plain accent-coloured text (a stock `Button`).
+// `PrimaryButtonStyle` / `TonalButtonStyle` are full width; `CompactButtonStyle`
+// hugs its label for rows and toolbars.
+
+enum FitButtonLevel { case primary, tonal }
+
+private extension FitButtonLevel {
+    var fill: Color { self == .primary ? .fitPrimary : .fitSurfaceHigh }
+    var ink: Color { self == .primary ? .fitOnPrimary : .primary }
+}
+
+/// Button that hugs its label. Replaces `.borderedProminent` and `.bordered`,
+/// whose shapes and label colours do not match the theme.
+struct CompactButtonStyle: ButtonStyle {
     enum Size { case small, regular }
+    var level: FitButtonLevel = .primary
     var size: Size = .regular
+    /// Stretch to the offered width, for a row of equal buttons.
+    var fillsWidth = false
 
     func makeBody(configuration: Configuration) -> some View {
-        AccentButtonBody(configuration: configuration, size: size)
+        CompactBody(configuration: configuration, level: level, size: size, fillsWidth: fillsWidth)
     }
 
-    private struct AccentButtonBody: View {
+    private struct CompactBody: View {
         let configuration: ButtonStyleConfiguration
+        let level: FitButtonLevel
         let size: Size
+        let fillsWidth: Bool
         @Environment(\.isEnabled) private var isEnabled
 
         var body: some View {
             configuration.label
                 .font(size == .small ? .caption.weight(.bold) : .subheadline.weight(.semibold))
-                .padding(.horizontal, size == .small ? 12 : 18)
+                .lineLimit(1)
+                .padding(.horizontal, fillsWidth ? 4 : (size == .small ? 12 : 18))
                 .padding(.vertical, size == .small ? 7 : 11)
-                .background(Color.fitPrimary.opacity(configuration.isPressed ? 0.8 : 1))
-                .foregroundStyle(Color.fitOnPrimary)
+                .frame(maxWidth: fillsWidth ? .infinity : nil)
+                .background(level.fill.opacity(configuration.isPressed ? 0.75 : 1))
+                .foregroundStyle(level.ink)
                 .clipShape(Capsule())
+                .contentShape(Capsule())
                 .opacity(isEnabled ? 1 : 0.45)
         }
     }
 }
 
-/// Full-width filled call to action.
-struct PrimaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
+/// Full-width button body shared by the primary and tonal styles.
+private struct WideButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let level: FitButtonLevel
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
         configuration.label
             .font(.headline)
-            .frame(maxWidth: .infinity)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 20)
             .padding(.vertical, 14)
-            .background(Color.fitPrimary.opacity(configuration.isPressed ? 0.8 : 1))
-            .foregroundStyle(Color.fitOnPrimary)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(level.fill.opacity(configuration.isPressed ? 0.75 : 1))
+            .foregroundStyle(level.ink)
+            .clipShape(Capsule())
+            .contentShape(Capsule())
+            .opacity(isEnabled ? 1 : 0.45)
+    }
+}
+
+/// Full-width filled call to action. One per screen.
+struct PrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        WideButtonBody(configuration: configuration, level: .primary)
     }
 }
 
 /// Full-width tonal (muted) action.
 struct TonalButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(Color.fitSurfaceHigh.opacity(configuration.isPressed ? 0.7 : 1))
-            .foregroundStyle(Color.primary)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        WideButtonBody(configuration: configuration, level: .tonal)
     }
 }
 

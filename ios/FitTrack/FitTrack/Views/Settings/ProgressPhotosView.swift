@@ -221,9 +221,9 @@ private struct PhotoTile: View {
             .foregroundStyle(.white)
             .padding(6)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .fitControlShape()
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Fit.controlRadius, style: .continuous)
                 .stroke(selected ? Color.fitPrimary : Color.clear, lineWidth: 3)
         )
         .contentShape(Rectangle())
@@ -257,7 +257,7 @@ private struct PhotoDetailsSheet: View {
                             .aspectRatio(contentMode: .fit)
                             .frame(maxHeight: 260)
                             .frame(maxWidth: .infinity)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .fitControlShape()
                             .listRowBackground(Color.clear)
                     }
                 }
@@ -399,7 +399,7 @@ private struct ComparePhotosView: View {
                         Image(uiImage: image).resizable().scaledToFill()
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .fitControlShape()
             Text(photo.takenAt.formatted(date: .abbreviated, time: .omitted)).font(.caption.weight(.semibold))
             Text(photo.pose.displayName).font(.caption2).foregroundStyle(.secondary)
         }

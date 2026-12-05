@@ -1,5 +1,9 @@
 package com.fittrack.app.ui.paywall
 
+import com.fittrack.app.ui.components.ScreenGutter
+import com.fittrack.app.ui.components.FitRadius
+import com.fittrack.app.ui.components.Tile
+import com.fittrack.app.ui.components.PrimaryButton
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,7 +60,7 @@ fun UpgradeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(horizontal = ScreenGutter, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item { UpgradeHeader(isPro = isPro) }
@@ -124,26 +128,18 @@ fun UpgradeScreen(
                 }
 
                 item {
-                    Button(
+                    PrimaryButton(
+                        text = ctaLabel(selectedTier, yearlyTrialDuration),
+                        icon = Icons.Default.Star,
                         onClick = {
-                            val activity = context as? Activity ?: return@Button
+                            val activity = context as? Activity ?: return@PrimaryButton
                             when (selectedTier) {
                                 Tier.ANNUAL -> proManager.purchaseYearly(activity)
                                 Tier.LIFETIME -> proManager.purchaseLifetime(activity)
                                 Tier.MONTHLY -> proManager.purchaseMonthly(activity)
                             }
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                    ) {
-                        Icon(Icons.Default.Star, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = ctaLabel(selectedTier, yearlyTrialDuration),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
+                    )
                 }
 
                 item {
@@ -206,12 +202,8 @@ private fun UpgradeHeader(isPro: Boolean) {
 @Composable
 private fun ActiveSubscriptionCard() {
     val success = FitTrackTheme.colors.success
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = success.copy(alpha = 0.1f))
-    ) {
+    Tile(containerColor = success.copy(alpha = 0.1f)) {
         Row(
-            modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -264,22 +256,15 @@ private fun TierCard(
         if (selected) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surface
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(12.dp)
-            ),
+    Tile(
         onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(12.dp)
+        selected = selected,
+        containerColor = containerColor,
+        borderColor = borderColor,
+        borderWidth = if (selected) 2.dp else 1.dp,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -330,7 +315,7 @@ private fun TierBadge(text: String, accent: Boolean) {
         else MaterialTheme.colorScheme.onPrimary
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(FitRadius.Badge))
             .background(bg)
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
@@ -346,16 +331,9 @@ private fun TierBadge(text: String, accent: Boolean) {
 @Composable
 private fun DebugProToggle(isPro: Boolean, onToggle: () -> Unit) {
     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
-        )
-    ) {
+    Tile(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {

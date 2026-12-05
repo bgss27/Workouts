@@ -49,7 +49,7 @@ struct CalendarView: View {
                     weekdayHeader
                     monthGrid
                     legend
-                    Divider().padding(.horizontal)
+                    Divider().padding(.horizontal, Fit.gutter)
                     selectedDayPanel
                 }
                 .padding(.vertical, 8)
@@ -114,7 +114,7 @@ struct CalendarView: View {
                     .padding(8)
             }
         }
-        .padding(.horizontal)
+        .padding(.horizontal, Fit.gutter)
     }
 
     private var weekdayHeader: some View {
@@ -126,7 +126,7 @@ struct CalendarView: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, Fit.gutter)
     }
 
     private var monthGrid: some View {
@@ -146,7 +146,7 @@ struct CalendarView: View {
                 }
             }
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, Fit.gutter)
     }
 
     private var legend: some View {
@@ -161,7 +161,7 @@ struct CalendarView: View {
             }
             Spacer()
         }
-        .padding(.horizontal)
+        .padding(.horizontal, Fit.gutter)
     }
 
     @ViewBuilder
@@ -170,12 +170,12 @@ struct CalendarView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(longDateLabel(date))
                     .font(.headline)
-                    .padding(.horizontal)
+                    .padding(.horizontal, Fit.gutter)
 
                 if !day.workouts.isEmpty {
                     ForEach(day.workouts, id: \.persistentModelID) { workout in
                         CalendarWorkoutRow(workout: workout)
-                            .padding(.horizontal)
+                            .padding(.horizontal, Fit.gutter)
                     }
                 } else if day.isMissed {
                     VStack(spacing: 10) {
@@ -194,9 +194,8 @@ struct CalendarView: View {
                     }
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.fitTrackDanger.opacity(0.1))
-                    .cornerRadius(10)
-                    .padding(.horizontal)
+                    .fitCard(tint: Color.fitTrackDanger)
+                    .padding(.horizontal, Fit.gutter)
                 } else if cal.isDateInToday(date) {
                     VStack(spacing: 8) {
                         HStack(spacing: 10) {
@@ -218,14 +217,13 @@ struct CalendarView: View {
                         }
                     }
                     .padding()
-                    .background(Color.fitSurfaceLow)
-                    .cornerRadius(10)
-                    .padding(.horizontal)
+                    .fitCard()
+                    .padding(.horizontal, Fit.gutter)
                 } else if date > Date() {
                     Text("Upcoming")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
-                        .padding(.horizontal)
+                        .padding(.horizontal, Fit.gutter)
                 } else {
                     VStack(spacing: 8) {
                         Text("Rest day — no workout logged")
@@ -237,9 +235,9 @@ struct CalendarView: View {
                             Label("Log workout for this day", systemImage: "plus.circle.fill")
                                 .font(.subheadline.bold())
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(CompactButtonStyle(level: .tonal))
                     }
-                    .padding(.horizontal)
+                    .padding(.horizontal, Fit.gutter)
                 }
             }
         } else {
@@ -294,10 +292,10 @@ private struct DayCell: View {
         .frame(height: 52)
         .background(background(hasWorkout: hasWorkout))
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: Fit.controlRadius, style: .continuous)
                 .stroke(day.isToday && !isSelected ? Color.accentColor : .clear, lineWidth: 1.5)
         )
-        .cornerRadius(8)
+        .fitControlShape()
         .contentShape(Rectangle())
     }
 
@@ -427,8 +425,7 @@ private struct CalendarWorkoutRow: View {
             Spacer()
         }
         .padding()
-        .background(Color.fitTrackSuccess.opacity(0.1))
-        .cornerRadius(10)
+        .fitCard(tint: Color.fitTrackSuccess)
     }
 
     private var supportLine: String {

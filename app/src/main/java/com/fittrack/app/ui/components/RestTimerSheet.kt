@@ -3,6 +3,7 @@ package com.fittrack.app.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Stop
@@ -37,7 +38,7 @@ fun RestTimerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = ScreenGutter, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("Rest Timer", style = MaterialTheme.typography.titleMedium)
@@ -66,21 +67,9 @@ fun RestTimerSheet(
             }
             Spacer(modifier = Modifier.height(24.dp))
             if (isRunning) {
-                FilledTonalButton(
-                    onClick = onCancelTimer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Cancel timer")
-                }
+                TonalButton(text = "Cancel timer", icon = Icons.Default.Stop, onClick = onCancelTimer)
             } else if (isFinished) {
-                Button(
-                    onClick = onCancelTimer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Done")
-                }
+                PrimaryButton(text = "Done", onClick = onCancelTimer)
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -181,11 +170,17 @@ fun rememberCountdown(endsAtMillis: Long?): Int {
 
 @Composable
 private fun PresetChip(seconds: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    OutlinedButton(
+    // Tonal capsule, the same family as SmallTonalButton but with tight
+    // padding so five presets fit on one row.
+    Button(
         onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        contentPadding = PaddingValues(vertical = 10.dp, horizontal = 4.dp)
+        modifier = modifier.heightIn(min = 40.dp),
+        shape = CircleShape,
+        contentPadding = PaddingValues(vertical = 10.dp, horizontal = 4.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
     ) {
         Text(
             text = formatPreset(seconds),

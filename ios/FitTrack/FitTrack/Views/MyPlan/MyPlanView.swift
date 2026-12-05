@@ -5,6 +5,7 @@ struct MyPlanView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \UserPlan.dayOrder) private var plans: [UserPlan]
     @State private var showClearAlert = false
+    @State private var startPlan: UserPlan?
 
     var body: some View {
         NavigationStack {
@@ -14,7 +15,7 @@ struct MyPlanView: View {
                     Text("No plan selected").font(.title3.bold())
                     Text("Browse routines and add a program").font(.caption).opacity(0.6)
                     NavigationLink("Browse Routines") { RoutineListView() }
-                        .buttonStyle(AccentButtonStyle())
+                        .buttonStyle(CompactButtonStyle())
                 }
                 .padding()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -45,10 +46,15 @@ struct MyPlanView: View {
                                         Text(plan.routine?.routineDescription ?? "").font(.caption).opacity(0.6)
                                     }
                                     Spacer()
-                                    NavigationLink(destination: ActiveWorkoutView(routine: plan.routine)) {
-                                        Label("Start", systemImage: "play.fill")
+                                    // A Button, not a NavigationLink: a link inside a
+                                    // List row ignores its button style.
+                                    Button { startPlan = plan } label: {
+                                        HStack(spacing: 5) {
+                                            Image(systemName: "play.fill")
+                                            Text("Start")
+                                        }
                                     }
-                                    .buttonStyle(AccentButtonStyle(size: .small))
+                                    .buttonStyle(CompactButtonStyle(level: .tonal, size: .small))
                                 }
 
                                 if let routine = plan.routine {
@@ -74,6 +80,9 @@ struct MyPlanView: View {
                 .scrollContentBackground(.hidden)
                 .background(Color.fitBackground)
                 .navigationTitle("My Plan")
+                .navigationDestination(item: $startPlan) { plan in
+                    ActiveWorkoutView(routine: plan.routine)
+                }
                 .alert("Clear Plan?", isPresented: $showClearAlert) {
                     Button("Clear", role: .destructive) { clearPlan() }
                     Button("Cancel", role: .cancel) {}

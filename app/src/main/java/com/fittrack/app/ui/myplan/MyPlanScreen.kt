@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.myplan
 
+import com.fittrack.app.ui.components.SmallTonalButton
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -134,26 +135,12 @@ fun MyPlanScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Button(
-                                onClick = {
-                                    routine?.routine?.id?.let { onStartRoutine(it) }
-                                },
-                                modifier = Modifier.height(40.dp),
-                                shape = MaterialTheme.shapes.small,
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
-                            ) {
-                                Icon(
-                                    Icons.Default.PlayArrow,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Start", fontWeight = FontWeight.Bold)
-                            }
+                            // Repeated on every plan day, so tonal rather than accent.
+                            SmallTonalButton(
+                                text = "Start",
+                                icon = Icons.Default.PlayArrow,
+                                onClick = { routine?.routine?.id?.let { onStartRoutine(it) } },
+                            )
                         }
 
                         routine?.let { r ->

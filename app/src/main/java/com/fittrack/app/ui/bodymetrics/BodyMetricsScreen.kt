@@ -37,6 +37,10 @@ import com.fittrack.app.ui.components.IconBadge
 import com.fittrack.app.ui.components.PillChip
 import com.fittrack.app.ui.components.PrimaryButton
 import com.fittrack.app.ui.components.ScreenGutter
+import com.fittrack.app.ui.components.SmallPrimaryButton
+import com.fittrack.app.ui.components.SmallTonalButton
+import com.fittrack.app.ui.components.TonalButton
+import com.fittrack.app.ui.components.fitTextFieldColors
 import com.fittrack.app.ui.components.SectionHeader
 import com.fittrack.app.ui.components.Tile
 import androidx.compose.foundation.background
@@ -348,7 +352,7 @@ private fun CheckInSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = ScreenGutter)
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -357,14 +361,11 @@ private fun CheckInSheet(
                 style = MaterialTheme.typography.titleLarge,
             )
 
-            OutlinedButton(
+            TonalButton(
+                text = date.format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy")),
+                icon = Icons.Default.CalendarToday,
                 onClick = { showDatePicker = true },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(date.format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy")))
-            }
+            )
 
             MetricField(BodyMetricType.WEIGHT, fields, units)
             MetricField(BodyMetricType.BODY_FAT, fields, units)
@@ -383,12 +384,14 @@ private fun CheckInSheet(
                 Spacer(modifier = Modifier.weight(1f))
             }
 
-            OutlinedTextField(
+            TextField(
                 value = notes,
                 onValueChange = { notes = it },
                 label = { Text("Notes (optional)") },
                 modifier = Modifier.fillMaxWidth(),
                 maxLines = 3,
+                shape = MaterialTheme.shapes.small,
+                colors = fitTextFieldColors(),
             )
 
             error?.let {
@@ -400,15 +403,16 @@ private fun CheckInSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (onDelete != null) {
-                    OutlinedButton(onClick = onDelete) {
-                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Delete")
-                    }
+                    SmallTonalButton(
+                        text = "Delete",
+                        icon = Icons.Default.Delete,
+                        contentColor = MaterialTheme.colorScheme.error,
+                        onClick = onDelete,
+                    )
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 TextButton(onClick = onDismiss) { Text("Cancel") }
-                Button(onClick = {
+                SmallPrimaryButton(text = "Save", onClick = {
                     var built = initial.copy(
                         recordedAt = recordedAtFor(date, initial, zone),
                         notes = notes.trim().ifBlank { null },
@@ -428,7 +432,7 @@ private fun CheckInSheet(
                         !built.hasAnyValue -> error = "Enter at least one measurement."
                         else -> onSave(built)
                     }
-                }) { Text("Save") }
+                })
             }
         }
     }
@@ -449,12 +453,14 @@ private fun MetricField(
     units: BodyUnits,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedTextField(
+    TextField(
         value = fields[type].orEmpty(),
         onValueChange = { fields[type] = it.filter { c -> c.isDigit() || c == '.' } },
         label = { Text("${type.displayName} (${units.unitLabel(type)})") },
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
+        shape = MaterialTheme.shapes.small,
+        colors = fitTextFieldColors(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
     )
 }

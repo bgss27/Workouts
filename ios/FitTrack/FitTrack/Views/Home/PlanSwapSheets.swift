@@ -81,7 +81,7 @@ struct PickRoutineSheet: View {
                                                 .padding(.horizontal, 6)
                                                 .padding(.vertical, 2)
                                                 .background(Color.secondary.opacity(0.2))
-                                                .cornerRadius(4)
+                                                .fitBadgeShape()
                                         }
                                     }
                                     if !option.routine.routineDescription.isEmpty {
@@ -154,7 +154,7 @@ struct PickDaySheet: View {
                                                 .padding(.vertical, 2)
                                                 .background(Color.accentColor.opacity(0.2))
                                                 .foregroundColor(.accentColor)
-                                                .cornerRadius(4)
+                                                .fitBadgeShape()
                                         }
                                     }
                                     Text(day.isTargetGroup

@@ -1,5 +1,9 @@
 package com.fittrack.app.ui.workout
 
+import com.fittrack.app.ui.components.Tile
+import com.fittrack.app.ui.components.CardGap
+import com.fittrack.app.ui.components.ScreenGutter
+import com.fittrack.app.ui.components.SmallPrimaryButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -66,16 +70,12 @@ fun WorkoutHistoryScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = ScreenGutter, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(CardGap)
             ) {
                 items(displayed) { workoutWithExercises ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onWorkoutClick(workoutWithExercises.workout.id) }
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                    Tile(onClick = { onWorkoutClick(workoutWithExercises.workout.id) }) {
+                        Column {
                             Text(
                                 text = dateFormat.format(Date(workoutWithExercises.workout.startTime)),
                                 style = MaterialTheme.typography.titleSmall
@@ -122,13 +122,8 @@ fun WorkoutHistoryScreen(
 
 @Composable
 private fun FullHistoryUpgradeCta(hiddenCount: Int, onUpgrade: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        )
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    Tile(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)) {
+        Column {
             Text(
                 text = "Showing the last ${ProManager.FREE_HISTORY_DAYS} days",
                 style = MaterialTheme.typography.titleSmall
@@ -140,11 +135,7 @@ private fun FullHistoryUpgradeCta(hiddenCount: Int, onUpgrade: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Button(onClick = onUpgrade) {
-                Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Unlock with Pro")
-            }
+            SmallPrimaryButton(text = "Unlock with Pro", icon = Icons.Default.Star, onClick = onUpgrade)
         }
     }
 }

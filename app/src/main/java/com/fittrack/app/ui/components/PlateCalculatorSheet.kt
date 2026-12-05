@@ -50,44 +50,43 @@ fun PlateCalculatorSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp)
+                .padding(horizontal = ScreenGutter, vertical = 16.dp)
         ) {
             Text("Plate Calculator", style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(12.dp))
 
             // Unit toggle
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                PlateUnit.entries.forEachIndexed { index, u ->
-                    SegmentedButton(
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PlateUnit.entries.forEach { u ->
+                    PillChip(
+                        label = u.label.uppercase(),
                         selected = unit == u,
                         onClick = { unit = u },
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = PlateUnit.entries.size
-                        )
-                    ) {
-                        Text(u.label.uppercase())
-                    }
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
 
             // Target weight + bar weight
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
+                TextField(
                     value = targetText,
                     onValueChange = { targetText = it.filter { ch -> ch.isDigit() || ch == '.' } },
                     label = { Text("Target (${unit.label})") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
+                    colors = fitTextFieldColors(),
                     modifier = Modifier.weight(1f)
                 )
-                OutlinedTextField(
+                TextField(
                     value = barText,
                     onValueChange = { barText = it.filter { ch -> ch.isDigit() || ch == '.' } },
                     label = { Text("Bar (${unit.label})") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
+                    colors = fitTextFieldColors(),
                     modifier = Modifier.weight(1f)
                 )
             }
