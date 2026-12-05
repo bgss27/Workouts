@@ -44,6 +44,7 @@ import com.fittrack.app.data.entity.TrackingMode
 import com.fittrack.app.domain.analysis.ProgressionAdvisor
 import androidx.compose.material.icons.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Flag
+import com.fittrack.app.ui.theme.FitTrackTheme
 
 data class SetData(
     val id: Long = 0,
@@ -151,7 +152,7 @@ fun ExerciseCard(
     var editingNote by remember(exerciseName) { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
 
-    val accent = if (inSuperset) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+    val accent = if (inSuperset) FitTrackTheme.colors.info else MaterialTheme.colorScheme.primary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
     Tile(
@@ -578,7 +579,7 @@ private fun DonePill(modifier: Modifier = Modifier) {
 
 @Composable
 private fun SupersetBadge(modifier: Modifier = Modifier) {
-    val fg = MaterialTheme.colorScheme.secondary
+    val fg = FitTrackTheme.colors.info
     Row(
         modifier = modifier
             .clip(CircleShape)

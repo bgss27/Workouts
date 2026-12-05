@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.FitTrack" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- The window is dark before Compose draws: the app defaults to its dark
+         theme whatever the system setting, so a light window flashed white on
+         every cold start. FitTrackTheme repaints the window once it knows the
+         user's theme. Android 12+ adds the splash attributes in values-v31. -->
+    <style name="Theme.FitTrack" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/brand_canvas</item>
+        <item name="android:statusBarColor">@color/brand_canvas</item>
+        <item name="android:navigationBarColor">@color/brand_canvas</item>
+    </style>
 </resources>

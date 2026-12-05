@@ -37,6 +37,7 @@ import com.fittrack.app.ui.components.DetailHeader
 import com.fittrack.app.ui.components.EmptyState
 import com.fittrack.app.ui.components.MuscleGroupChipRow
 import kotlinx.coroutines.flow.collectLatest
+import com.fittrack.app.ui.theme.FitTrackTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -398,7 +399,7 @@ private fun FolderHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
+        Icon(Icons.Default.Folder, contentDescription = null, tint = FitTrackTheme.colors.info, modifier = Modifier.size(18.dp))
         Text(
             text = name,
             style = MaterialTheme.typography.titleSmall,
@@ -465,7 +466,7 @@ private fun MoveToFolderSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                    Icon(Icons.Default.Folder, contentDescription = null, tint = FitTrackTheme.colors.info)
                     Text(folder, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     if (folder == currentFolder) {
                         Text("Current", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)

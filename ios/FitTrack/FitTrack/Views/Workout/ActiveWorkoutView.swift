@@ -339,7 +339,7 @@ struct ActiveWorkoutView: View {
         }
         .padding(.horizontal, Fit.gutter)
         .padding(.vertical, 10)
-        .background(Color.fitBackground.opacity(0.96))
+        .background(.bar)
         .animation(.easeInOut(duration: 0.2), value: undoToken)
     }
 
@@ -1646,7 +1646,7 @@ private struct SetCompleteButton: View {
                     Circle().fill(Color.fitTrackSuccess).frame(width: 28, height: 28)
                     Image(systemName: "checkmark")
                         .font(.footnote.bold())
-                        .foregroundColor(.white)
+                        .foregroundStyle(Color.fitOnPrimary)
                 }
             }
             .frame(width: 44, height: 44)
@@ -1680,8 +1680,8 @@ private struct RpeRow: View {
                     Text("\(value)")
                         .font(.footnote.bold())
                         .frame(width: 40, height: 32)
-                        .background(rpe == value ? Color.accentColor : Color(.tertiarySystemBackground))
-                        .foregroundColor(rpe == value ? .white : .primary)
+                        .background(rpe == value ? Color.fitPrimary : Color.fitSurfaceHigh)
+                        .foregroundStyle(rpe == value ? Color.fitOnPrimary : Color.primary)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                 }
                 .buttonStyle(.plain)
@@ -1701,9 +1701,7 @@ private struct SupersetBadge: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
-        .background(Color.accentColor)
-        .foregroundColor(.white)
-        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .accentFill(cornerRadius: 4)
     }
 }
 

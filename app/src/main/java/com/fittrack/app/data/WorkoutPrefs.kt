@@ -15,6 +15,7 @@ object WorkoutPrefs {
     const val KEY_REST_ALERTS = "rest_alerts_enabled"
     const val KEY_PROGRESSION = "progression_targets_enabled"
     const val KEY_KEEP_AWAKE = "keep_screen_awake"
+    const val KEY_WHATS_NEW_SEEN = "whats_new_seen_release"
     const val DEFAULT_REST_SECONDS = 90
 
     /** Choices offered everywhere a rest length is picked. */
@@ -73,6 +74,13 @@ object WorkoutPrefs {
     fun setRestAlerts(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_REST_ALERTS, enabled).apply()
         _restAlertsEnabled.value = enabled
+    }
+
+    /** The "What's new" release the user has already been shown (0 = none). */
+    fun whatsNewSeenRelease(context: Context): Int = prefs(context).getInt(KEY_WHATS_NEW_SEEN, 0)
+
+    fun setWhatsNewSeenRelease(context: Context, release: Int) {
+        prefs(context).edit().putInt(KEY_WHATS_NEW_SEEN, release).apply()
     }
 
     /** "45s" under a minute, otherwise "1:30". */

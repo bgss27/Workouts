@@ -36,6 +36,7 @@ import com.fittrack.app.ui.components.ScreenGutter
 import com.fittrack.app.ui.components.ScreenHeader
 import com.fittrack.app.ui.components.Tile
 import com.fittrack.app.ui.components.fitTextFieldColors
+import com.fittrack.app.ui.theme.FitTrackTheme
 
 @Composable
 fun ExercisesScreen(
@@ -250,10 +251,10 @@ private fun ExerciseDetailCard(
                         Text(
                             text = "CUSTOM",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.secondary,
+                            color = FitTrackTheme.colors.info,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f))
+                                .background(FitTrackTheme.colors.info.copy(alpha = 0.16f))
                                 .padding(horizontal = 6.dp, vertical = 1.dp)
                         )
                     }
@@ -407,7 +408,7 @@ private fun ExerciseDetailCard(
 
                 // Tempo
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.Timer, contentDescription = null, tint = FitTrackTheme.colors.info, modifier = Modifier.size(14.dp))
                     Text("Tempo:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     Text(guide.tempo, style = MaterialTheme.typography.bodySmall)
                     if (guide.tempo.contains("-")) {

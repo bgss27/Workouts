@@ -145,9 +145,7 @@ struct InsightsView: View {
                     .font(.caption.bold())
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .background(Color.accentColor)
-                    .foregroundColor(.white)
-                    .cornerRadius(8)
+                    .accentFill()
             }
         }
         .padding()
@@ -169,9 +167,7 @@ struct InsightsView: View {
                     .font(.caption.bold())
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .background(Color.accentColor)
-                    .foregroundColor(.white)
-                    .cornerRadius(8)
+                    .accentFill()
             }
         }
         .padding()

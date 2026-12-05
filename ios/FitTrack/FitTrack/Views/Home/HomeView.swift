@@ -34,6 +34,8 @@ struct HomeView: View {
     @State private var linkedRoutine: Routine?
     @State private var navigateToLinkedWorkout = false
     @State private var showLogPastFromLink = false
+    @State private var showWhatsNew = false
+    @State private var checkedWhatsNew = false
 
     /// Suggested muscle group when opening the sheet — primary muscle of the
     /// first plan day's routine, or chest as the catch-all default.
@@ -70,7 +72,7 @@ struct HomeView: View {
                                     .foregroundColor(.yellow)
                                 VStack(alignment: .leading) {
                                     Text("Upgrade to Pro").font(.subheadline.bold())
-                                    Text("Unlock ML insights, all programs").font(.caption).opacity(0.7)
+                                    Text(FeatureCatalog.proTagline).font(.caption).opacity(0.7)
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right").opacity(0.5)
@@ -133,6 +135,12 @@ struct HomeView: View {
             .onAppear {
                 refreshResumeDraft()
                 consumeDeepLink()
+                // Once per launch: tell returning users what changed.
+                if !checkedWhatsNew {
+                    checkedWhatsNew = true
+                    let finished = workouts.contains { $0.endTime != nil }
+                    if WhatsNew.shouldAutoShow(hasFinishedWorkouts: finished) { showWhatsNew = true }
+                }
             }
             .onChange(of: router.pending) { _, _ in consumeDeepLink() }
             .navigationDestination(isPresented: $navigateToResume) {
@@ -142,6 +150,9 @@ struct HomeView: View {
                 ActiveWorkoutView(routine: linkedRoutine)
             }
             .sheet(isPresented: $showLogPastFromLink) { LogPastWorkoutView() }
+            .sheet(isPresented: $showWhatsNew) {
+                WhatsNewSheet { DeepLinkRouter.shared.pending = .guide }
+            }
             .sheet(isPresented: $showHomeWorkoutSheet) {
                 HomeWorkoutSheet(defaultGroup: suggestedHomeMuscleGroup) { exercises in
                     pendingHomeExercises = exercises
@@ -197,9 +208,16 @@ struct HomeView: View {
     /// progress always wins, so a stray "start" can't orphan logged sets.
     private func consumeDeepLink() {
         guard let action = router.pending else { return }
+        // Tabs and the guide are handled by ContentView / Settings.
+        switch action {
+        case .tab, .guide: return
+        default: break
+        }
         router.pending = nil
         refreshResumeDraft()
         switch action {
+        case .tab, .guide:
+            break
         case .log:
             showLogPastFromLink = true
         case .resume:
@@ -342,9 +360,7 @@ struct HomeView: View {
                                 Label("Start", systemImage: "play.fill")
                                     .font(.caption.bold())
                                     .padding(.horizontal, 12).padding(.vertical, 6)
-                                    .background(Color.accentColor)
-                                    .foregroundColor(.white)
-                                    .cornerRadius(8)
+                                    .accentFill()
                             }
                             .padding()
                             .frame(width: 170)
@@ -530,8 +546,7 @@ private struct StepsCard: View {
                 Spacer()
                 if promptNeeded {
                     Button("Connect", action: onConnect)
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
+                        .buttonStyle(AccentButtonStyle(size: .small))
                 }
             }
             if !promptNeeded, let summary {
@@ -811,12 +826,12 @@ struct ExerciseProgressView: View {
     private var muscleGroupChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                FilterChipView(label: "All", selected: selectedMuscleGroup == nil) {
+                PillChip(label: "All", selected: selectedMuscleGroup == nil) {
                     selectedMuscleGroup = nil
                     selectedExercise = nil
                 }
                 ForEach(MuscleGroup.allCases) { group in
-                    FilterChipView(label: group.displayName, selected: selectedMuscleGroup == group) {
+                    PillChip(label: group.displayName, selected: selectedMuscleGroup == group) {
                         selectedMuscleGroup = (selectedMuscleGroup == group) ? nil : group
                         selectedExercise = nil
                     }
@@ -895,9 +910,7 @@ private struct FullHistoryUpgradeCta: View {
                 Label("Unlock with Pro", systemImage: "star.fill")
                     .font(.caption.bold())
                     .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(Color.accentColor)
-                    .foregroundColor(.white)
-                    .cornerRadius(8)
+                    .accentFill()
             }
         }
         .padding()

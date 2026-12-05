@@ -12,6 +12,10 @@ final class DeepLinkRouter: ObservableObject {
         case start(routine: String?)
         case resume
         case log
+        /// Switch to a bottom tab (0 Home, 1 My Plan, 2 Calendar, 3 Exercises, 4 Settings).
+        case tab(Int)
+        /// Open the feature guide (from the What's new card).
+        case guide
     }
 
     @Published var pending: Action?

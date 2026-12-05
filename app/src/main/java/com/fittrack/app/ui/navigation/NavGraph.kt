@@ -15,6 +15,11 @@ import com.fittrack.app.ui.calendar.CalendarScreen
 import com.fittrack.app.ui.workout.LogPastWorkoutScreen
 import com.fittrack.app.ui.home.HomeScreen
 import com.fittrack.app.ui.exercises.ExercisesScreen
+import com.fittrack.app.ui.guide.GuideDestination
+import com.fittrack.app.ui.guide.GuideScreen
+import com.fittrack.app.shortcuts.DeepLink
+import com.fittrack.app.shortcuts.DeepLinks
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.fittrack.app.ui.insights.MuscleInsightScreen
 import com.fittrack.app.ui.insights.VolumeGuidanceScreen
 import com.fittrack.app.ui.myplan.MyPlanScreen
@@ -54,6 +59,7 @@ fun NavGraph(
                 onStartHomeWorkout = { ids ->
                     navController.navigate(Screen.ActiveWorkout.createRouteWithExercises(ids))
                 },
+                onViewGuide = { navController.navigate(Screen.Guide.route) },
             )
         }
 
@@ -219,7 +225,17 @@ fun NavGraph(
                 proManager = proManager,
                 onNavigateToUpgrade = { navController.navigate(Screen.Upgrade.route) },
                 onNavigateToBodyMetrics = { navController.navigate(Screen.BodyMetrics.route) },
+                onNavigateToGuide = { navController.navigate(Screen.Guide.route) },
                 onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.Guide.route) {
+            val isPro by proManager.isPro.collectAsState()
+            GuideScreen(
+                isPro = isPro,
+                onOpen = { destination -> navController.openGuideDestination(destination) },
+                onBack = { navController.popBackStack() },
             )
         }
 
@@ -239,5 +255,30 @@ fun NavGraph(
                 onBack = { navController.popBackStack() }
             )
         }
+    }
+}
+
+/** "Open" from the Feature guide. */
+private fun NavHostController.openGuideDestination(destination: GuideDestination) {
+    // Tabs behave exactly like tapping the bottom bar.
+    fun tab(screen: Screen) = navigate(screen.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+    when (destination) {
+        // Same path as the launcher shortcut and widget: opens the workout in
+        // progress if there is one, and never stacks a second workout screen.
+        GuideDestination.START_WORKOUT -> DeepLinks.post(DeepLink.Start())
+        GuideDestination.HOME -> tab(Screen.Home)
+        GuideDestination.EXERCISES -> tab(Screen.Exercises)
+        GuideDestination.CALENDAR -> tab(Screen.Calendar)
+        GuideDestination.ROUTINES -> navigate(Screen.Routines.route)
+        GuideDestination.LOG_PAST -> navigate(Screen.LogPastWorkout.createRoute())
+        GuideDestination.PROGRESS -> navigate(Screen.Progress.route)
+        GuideDestination.INSIGHTS -> navigate(Screen.MlInsights.route)
+        GuideDestination.WEEKLY_VOLUME -> navigate(Screen.VolumeGuidance.route)
+        GuideDestination.BODY_METRICS -> navigate(Screen.BodyMetrics.route)
+        GuideDestination.HISTORY -> navigate(Screen.WorkoutHistory.route)
     }
 }

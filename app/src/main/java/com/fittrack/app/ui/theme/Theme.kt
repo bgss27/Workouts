@@ -1,6 +1,7 @@
 package com.fittrack.app.ui.theme
 
 import android.app.Activity
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -10,6 +11,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.unit.dp
@@ -19,10 +21,10 @@ private val DarkColorScheme = darkColorScheme(
     onPrimary = VoltInk,
     primaryContainer = VoltContainerDark,
     onPrimaryContainer = VoltOnContainerDark,
-    secondary = Sky,
-    onSecondary = SkyInk,
-    secondaryContainer = SkyContainerDark,
-    onSecondaryContainer = SkyOnContainerDark,
+    secondary = Sage,
+    onSecondary = SageInk,
+    secondaryContainer = SageContainerDark,
+    onSecondaryContainer = SageOnContainerDark,
     tertiary = Coral,
     onTertiary = CoralInk,
     tertiaryContainer = CoralContainerDark,
@@ -40,6 +42,11 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainer = DarkSurfaceContainer,
     surfaceContainerHigh = DarkSurfaceContainerHigh,
     surfaceContainerHighest = DarkSurfaceContainerHighest,
+    surfaceDim = DarkSurfaceDim,
+    surfaceBright = DarkSurfaceBright,
+    inverseSurface = DarkInverseSurface,
+    inverseOnSurface = DarkInverseOnSurface,
+    inversePrimary = DarkInversePrimary,
     error = DangerDark,
 )
 
@@ -48,10 +55,10 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = androidx.compose.ui.graphics.Color.White,
     primaryContainer = ForestContainer,
     onPrimaryContainer = ForestOnContainer,
-    secondary = SkyLight,
+    secondary = SageLight,
     onSecondary = androidx.compose.ui.graphics.Color.White,
-    secondaryContainer = SkyContainerLight,
-    onSecondaryContainer = SkyOnContainerLight,
+    secondaryContainer = SageContainerLight,
+    onSecondaryContainer = SageOnContainerLight,
     tertiary = CoralLight,
     onTertiary = androidx.compose.ui.graphics.Color.White,
     tertiaryContainer = CoralContainerLight,
@@ -69,6 +76,11 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainer = LightSurfaceContainer,
     surfaceContainerHigh = LightSurfaceContainerHigh,
     surfaceContainerHighest = LightSurfaceContainerHighest,
+    surfaceDim = LightSurfaceDim,
+    surfaceBright = LightSurfaceBright,
+    inverseSurface = LightInverseSurface,
+    inverseOnSurface = LightInverseOnSurface,
+    inversePrimary = LightInversePrimary,
     error = DangerLight,
 )
 
@@ -110,6 +122,10 @@ fun FitTrackTheme(
             val insets = WindowCompat.getInsetsController(window, view)
             insets.isAppearanceLightStatusBars = !darkTheme
             insets.isAppearanceLightNavigationBars = !darkTheme
+            // The window starts on the dark brand canvas (see themes.xml).
+            // Match it to the chosen theme so nothing dark shows through a
+            // light app during resizes and transitions.
+            window.setBackgroundDrawable(ColorDrawable(colorScheme.background.toArgb()))
         }
     }
 

@@ -47,10 +47,10 @@ struct RoutineListView: View {
                     // Days filter
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            FilterChipView(label: "All", selected: selectedDays == nil) { selectedDays = nil }
-                            FilterChipView(label: "3-Day", selected: selectedDays == 3) { selectedDays = selectedDays == 3 ? nil : 3 }
-                            FilterChipView(label: "5-Day", selected: selectedDays == 5) { selectedDays = selectedDays == 5 ? nil : 5 }
-                            FilterChipView(label: "Single Day", selected: selectedDays == 0) { selectedDays = selectedDays == 0 ? nil : 0 }
+                            PillChip(label: "All", selected: selectedDays == nil) { selectedDays = nil }
+                            PillChip(label: "3-Day", selected: selectedDays == 3) { selectedDays = selectedDays == 3 ? nil : 3 }
+                            PillChip(label: "5-Day", selected: selectedDays == 5) { selectedDays = selectedDays == 5 ? nil : 5 }
+                            PillChip(label: "Single Day", selected: selectedDays == 0) { selectedDays = selectedDays == 0 ? nil : 0 }
                         }
                         .padding(.horizontal)
                     }
@@ -70,9 +70,7 @@ struct RoutineListView: View {
                                 }
                                 Spacer()
                                 Button("Add to Plan") { addProgramToPlan(programName, sorted) }
-                                    .font(.caption.bold())
-                                    .buttonStyle(.borderedProminent)
-                                    .controlSize(.small)
+                                    .buttonStyle(AccentButtonStyle(size: .small))
                             }
                             .padding()
                             .background(Color.accentColor.opacity(0.1))
@@ -254,21 +252,5 @@ struct RoutineListView: View {
         modelContext.insert(plan)
         try? modelContext.save()
         toastMessage = "\(routine.name) added to My Plan"
-    }
-}
-
-struct FilterChipView: View {
-    let label: String
-    let selected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(label).font(.caption.bold())
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(selected ? Color.accentColor : Color.fitSurfaceLow)
-                .foregroundColor(selected ? .white : .primary)
-                .cornerRadius(20)
-        }
     }
 }

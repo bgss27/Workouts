@@ -189,10 +189,8 @@ struct CalendarView: View {
                             logPastDate = date
                         } label: {
                             Label("Log workout for this day", systemImage: "plus.circle.fill")
-                                .font(.subheadline.bold())
-                                .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(PrimaryButtonStyle())
                     }
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -305,7 +303,7 @@ private struct DayCell: View {
 
     private func textColor(hasWorkout: Bool, isFuture: Bool) -> Color {
         if !day.inMonth { return .secondary.opacity(0.4) }
-        if isSelected { return .white }
+        if isSelected { return .fitOnPrimary }
         if isFuture { return .secondary.opacity(0.7) }
         return .primary
     }

@@ -234,11 +234,11 @@ struct LogPastWorkoutView: View {
                 Section {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            LogPastFilterChip(label: "All", selected: pickerGroup == nil) {
+                            PillChip(label: "All", selected: pickerGroup == nil) {
                                 pickerGroup = nil
                             }
                             ForEach(MuscleGroup.allCases) { g in
-                                LogPastFilterChip(label: g.displayName, selected: pickerGroup == g) {
+                                PillChip(label: g.displayName, selected: pickerGroup == g) {
                                     pickerGroup = (pickerGroup == g) ? nil : g
                                 }
                             }
@@ -343,26 +343,5 @@ private struct ExerciseEntryView: View {
             }
         }
         .padding(.vertical, 4)
-    }
-}
-
-// MARK: - Helper chip
-
-private struct LogPastFilterChip: View {
-    let label: String
-    let selected: Bool
-    let onTap: () -> Void
-
-    var body: some View {
-        Button(action: onTap) {
-            Text(label)
-                .font(.caption)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(selected ? Color.accentColor : Color.fitSurfaceLow)
-                .foregroundColor(selected ? .white : .primary)
-                .cornerRadius(14)
-        }
-        .buttonStyle(.plain)
     }
 }

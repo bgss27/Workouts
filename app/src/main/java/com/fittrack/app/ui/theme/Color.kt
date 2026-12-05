@@ -21,14 +21,24 @@ val Forest = Color(0xFF1F7A1F)        // light-mode primary (same hue family, da
 val ForestContainer = Color(0xFFD7FFB0)
 val ForestOnContainer = Color(0xFF0B2A00)
 
-// Secondary — cool blue for informational accents
+// Secondary — a muted tone of the accent family. Stock Material components
+// take their "selected" look from secondaryContainer (filter chips, tonal
+// buttons, segmented buttons, the nav-bar indicator), so these stay in the
+// lime family: a neutral with a lime tint, never a second hue.
+val Sage = Color(0xFFC0CF9C)
+val SageInk = Color(0xFF263011)
+val SageContainerDark = Color(0xFF353A2B)
+val SageOnContainerDark = Color(0xFFE0EDBF)
+val SageLight = Color(0xFF506138)
+val SageContainerLight = Color(0xFFDCE8C6)
+val SageOnContainerLight = Color(0xFF17200A)
+
+// Info — cool blue for informational accents. Not a Material role: ask for
+// it by name through FitTrackTheme.colors.info.
 val Sky = Color(0xFF7FB3FF)
-val SkyInk = Color(0xFF00285C)
-val SkyContainerDark = Color(0xFF1C3458)
-val SkyOnContainerDark = Color(0xFFD4E4FF)
 val SkyLight = Color(0xFF2F6FDB)
-val SkyContainerLight = Color(0xFFDCE8FF)
-val SkyOnContainerLight = Color(0xFF0A2B66)
+val InfoDark = Sky
+val InfoLight = Color(0xFF2866D0)     // SkyLight darkened to hold 4.5:1 on the light canvas
 
 // Tertiary — coral for upgrade prompts, missed days, destructive hints
 val Coral = Color(0xFFFF8A73)
@@ -48,11 +58,18 @@ val DarkSurfaceVariant = Color(0xFF23252E)
 val DarkOnSurfaceVariant = Color(0xFFA2A6B5)
 val DarkOutline = Color(0xFF4A4D5A)
 val DarkOutlineVariant = Color(0xFF262833)   // hairline tile border
+// Tonal ladder: each step is lighter than the one before, so a stock card,
+// field or switch track always reads against whatever it sits on.
+val DarkSurfaceDim = Color(0xFF0B0C10)
 val DarkSurfaceContainerLowest = Color(0xFF060709)
-val DarkSurfaceContainerLow = Color(0xFF15161C) // tiles
-val DarkSurfaceContainer = Color(0xFF1A1B22)    // nav bar, sheets
-val DarkSurfaceContainerHigh = Color(0xFF21222B) // inputs, unselected pills
-val DarkSurfaceContainerHighest = Color(0xFF15161C) // default Card
+val DarkSurfaceContainerLow = Color(0xFF15161C) // tiles, bottom sheets
+val DarkSurfaceContainer = Color(0xFF1A1B22)    // nav bar, menus
+val DarkSurfaceContainerHigh = Color(0xFF21222B) // inputs, unselected pills, dialogs
+val DarkSurfaceContainerHighest = Color(0xFF282A33) // default Card, filled fields, switch tracks
+val DarkSurfaceBright = Color(0xFF2F313B)
+val DarkInverseSurface = Color(0xFFE6E7EC)      // snackbars
+val DarkInverseOnSurface = Color(0xFF23252E)
+val DarkInversePrimary = Color(0xFF1A6B1A)      // snackbar action
 
 // Light canvas
 val LightBackground = Color(0xFFF4F5F8)
@@ -68,6 +85,11 @@ val LightSurfaceContainerLow = Color(0xFFFFFFFF)
 val LightSurfaceContainer = Color(0xFFEBEDF2)
 val LightSurfaceContainerHigh = Color(0xFFE4E6EC)
 val LightSurfaceContainerHighest = Color(0xFFFFFFFF)
+val LightSurfaceDim = Color(0xFFD9DBE2)
+val LightSurfaceBright = Color(0xFFF4F5F8)
+val LightInverseSurface = Color(0xFF2A2C33)     // snackbars
+val LightInverseOnSurface = Color(0xFFF2F3F7)
+val LightInversePrimary = Volt                  // snackbar action
 
 // Semantic accent colors — accessed via FitTrackTheme.colors, not directly.
 val SuccessLight = Color(0xFF1E8E3E)

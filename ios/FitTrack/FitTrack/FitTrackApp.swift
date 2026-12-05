@@ -41,7 +41,6 @@ struct FitTrackApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        FitAppearance.apply()
         RestTimerNotifier.shared.install()
         WatchLink.shared.activate()
         // Lets Siri offer the user's routine names ("Start Day 1: Chest").

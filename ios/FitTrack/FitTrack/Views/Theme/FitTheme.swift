@@ -148,7 +148,8 @@ struct StatValue: View {
     }
 }
 
-/// Selectable pill used for filters and inline actions.
+/// Selectable pill used for filters and inline actions. The one chip in the
+/// app: a selected chip is an accent fill with `fitOnPrimary` ink, never white.
 struct PillChip: View {
     let label: String
     var systemImage: String? = nil
@@ -168,6 +169,54 @@ struct PillChip: View {
             .clipShape(Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Small accent label (badge, inline "Start", "Unlock with Pro"). Accent
+/// fill with the matching ink so it reads in both appearances.
+struct AccentBadgeModifier: ViewModifier {
+    var cornerRadius: CGFloat = 8
+    func body(content: Content) -> some View {
+        content
+            .background(Color.fitPrimary)
+            .foregroundStyle(Color.fitOnPrimary)
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+    }
+}
+
+extension View {
+    /// Accent fill + `fitOnPrimary` ink. Apply after the label's padding.
+    func accentFill(cornerRadius: CGFloat = 8) -> some View {
+        modifier(AccentBadgeModifier(cornerRadius: cornerRadius))
+    }
+}
+
+/// Compact filled accent button that hugs its label. Replaces
+/// `.borderedProminent`, whose white label is unreadable on lime.
+struct AccentButtonStyle: ButtonStyle {
+    enum Size { case small, regular }
+    var size: Size = .regular
+
+    func makeBody(configuration: Configuration) -> some View {
+        AccentButtonBody(configuration: configuration, size: size)
+    }
+
+    private struct AccentButtonBody: View {
+        let configuration: ButtonStyleConfiguration
+        let size: Size
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .font(size == .small ? .caption.weight(.bold) : .subheadline.weight(.semibold))
+                .padding(.horizontal, size == .small ? 12 : 18)
+                .padding(.vertical, size == .small ? 7 : 11)
+                .background(Color.fitPrimary.opacity(configuration.isPressed ? 0.8 : 1))
+                .foregroundStyle(Color.fitOnPrimary)
+                .clipShape(Capsule())
+                .opacity(isEnabled ? 1 : 0.45)
+        }
     }
 }
 
@@ -251,26 +300,5 @@ extension View {
     /// Dark-first screen background behind scrolling content.
     func fitScreenBackground() -> some View {
         background(Color.fitBackground.ignoresSafeArea())
-    }
-}
-
-/// Applies the dark-first chrome to UIKit-backed bars once per process.
-enum FitAppearance {
-    static func apply() {
-        let tab = UITabBarAppearance()
-        tab.configureWithOpaqueBackground()
-        tab.backgroundColor = UIColor(Color.fitSurface)
-        tab.shadowColor = UIColor(Color.fitOutline)
-        UITabBar.appearance().standardAppearance = tab
-        UITabBar.appearance().scrollEdgeAppearance = tab
-
-        let nav = UINavigationBarAppearance()
-        nav.configureWithOpaqueBackground()
-        nav.backgroundColor = UIColor(Color.fitBackground)
-        nav.shadowColor = .clear
-        nav.largeTitleTextAttributes = [.font: UIFont.systemFont(ofSize: 32, weight: .heavy)]
-        UINavigationBar.appearance().standardAppearance = nav
-        UINavigationBar.appearance().scrollEdgeAppearance = nav
-        UINavigationBar.appearance().compactAppearance = nav
     }
 }

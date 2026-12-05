@@ -60,6 +60,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector?
     data object VolumeGuidance : Screen("volume_guidance", "Weekly Volume")
     data object Settings : Screen("settings", "Settings", Icons.Default.Settings)
     data object Upgrade : Screen("upgrade", "Upgrade")
+    data object Guide : Screen("guide", "Feature guide")
 
     companion object {
         val bottomNavItems = listOf(Home, MyPlan, Calendar, Exercises, Settings)

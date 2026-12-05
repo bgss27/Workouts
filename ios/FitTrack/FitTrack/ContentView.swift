@@ -44,7 +44,18 @@ struct ContentView: View {
         }
         // A widget, shortcut or Siri asked for a workout: Home handles it.
         .onChange(of: router.pending) { _, action in
-            if action != nil { selectedTab = 0 }
+            switch action {
+            case .tab(let index):
+                selectedTab = index
+                router.pending = nil
+            case .guide:
+                // Settings hosts the guide.
+                selectedTab = 4
+            case .some:
+                selectedTab = 0
+            case .none:
+                break
+            }
         }
         .onAppear {
             if !hasSeeded {

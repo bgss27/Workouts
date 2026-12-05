@@ -14,18 +14,22 @@ data class FitTrackColors(
     val success: Color,
     val warning: Color,
     val danger: Color,
+    /** Cool blue for informational accents and tags that must not read as the lime accent. */
+    val info: Color,
 )
 
 val LightFitTrackColors = FitTrackColors(
     success = SuccessLight,
     warning = WarningLight,
     danger = DangerLight,
+    info = InfoLight,
 )
 
 val DarkFitTrackColors = FitTrackColors(
     success = SuccessDark,
     warning = WarningDark,
     danger = DangerDark,
+    info = InfoDark,
 )
 
 val LocalFitTrackColors = staticCompositionLocalOf { DarkFitTrackColors }

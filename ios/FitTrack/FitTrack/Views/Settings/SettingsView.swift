@@ -11,6 +11,9 @@ struct SettingsView: View {
     @State private var showImportPicker = false
     @State private var importPlan: WorkoutCsvImporter.Plan?
     @State private var importMessage: String?
+    @State private var showGuide = false
+    @State private var showWhatsNew = false
+    @ObservedObject private var router = DeepLinkRouter.shared
     @AppStorage("profile_name") private var name = ""
     /// Age typed in before birthdate existed; shown only until a birthdate is set.
     @AppStorage("profile_age") private var legacyAge = ""
@@ -71,6 +74,18 @@ struct SettingsView: View {
                         }
                     }
                     .padding(.vertical, 4)
+                }
+
+                // Help
+                Section("Help") {
+                    Button { showGuide = true } label: {
+                        Label("Feature guide", systemImage: "book.fill")
+                            .foregroundStyle(Color.primary)
+                    }
+                    Button { showWhatsNew = true } label: {
+                        Label("What's new", systemImage: "sparkles")
+                            .foregroundStyle(Color.primary)
+                    }
                 }
 
                 // Profile info
@@ -182,7 +197,7 @@ struct SettingsView: View {
                             VStack(alignment: .leading) {
                                 Text(proManager.isPro ? "Pro Member" : "Upgrade to Pro")
                                     .font(.subheadline.bold())
-                                Text(proManager.isPro ? "All features unlocked" : "ML insights, all programs, and more")
+                                Text(proManager.isPro ? "All features unlocked" : FeatureCatalog.proTagline)
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                             }
@@ -219,8 +234,7 @@ struct SettingsView: View {
                         Spacer()
                         if proManager.isPro {
                             Button("Export") { exportCsv() }
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.small)
+                                .buttonStyle(AccentButtonStyle(size: .small))
                         } else {
                             NavigationLink("Upgrade", destination: UpgradeView())
                                 .buttonStyle(.bordered)
@@ -272,6 +286,13 @@ struct SettingsView: View {
             ) { result in
                 if case .success(let url) = result { prepareImport(from: url) }
             }
+            .navigationDestination(isPresented: $showGuide) { GuideView() }
+            .sheet(isPresented: $showWhatsNew) {
+                WhatsNewSheet { showGuide = true }
+            }
+            // "See all features" on the Home What's new card lands here.
+            .onAppear { openGuideIfRequested() }
+            .onChange(of: router.pending) { _, _ in openGuideIfRequested() }
             .sheet(item: $importPlan) { plan in
                 CsvImportSheet(plan: plan) { importMessage = $0 }
             }
@@ -282,6 +303,12 @@ struct SettingsView: View {
             }
             .task { await healthKit.refresh() }
         }
+    }
+
+    private func openGuideIfRequested() {
+        guard router.pending == .guide else { return }
+        router.pending = nil
+        showGuide = true
     }
 
     /// Read the picked file and show the import preview (or why it can't be read).
@@ -350,8 +377,7 @@ private struct HealthKitRow: View {
                 .controlSize(.small)
         } else if !isAuthorized {
             Button("Connect", action: onAuthorize)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
+                .buttonStyle(AccentButtonStyle(size: .small))
         } else {
             Toggle("", isOn: Binding(get: { isEnabled }, set: onToggle))
                 .labelsHidden()

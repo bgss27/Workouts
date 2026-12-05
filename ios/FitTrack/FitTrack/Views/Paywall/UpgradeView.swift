@@ -55,7 +55,7 @@ struct UpgradeView: View {
                 .font(.title.bold())
             Text(proManager.isPro
                 ? "You have access to all features"
-                : "Get ML-powered insights, all programs, and more")
+                : "Insights for every muscle group, full history, body tracking and more")
                 .font(.subheadline)
                 .opacity(0.7)
                 .multilineTextAlignment(.center)
@@ -68,10 +68,19 @@ struct UpgradeView: View {
     private var featureList: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("What's included in Pro").font(.headline)
-            featureRow(icon: "brain.head.profile", feature: .insights)
-            featureRow(icon: "chart.xyaxis.line", feature: .fullHistory)
-            featureRow(icon: "heart.fill", feature: .integrations)
-            featureRow(icon: "square.and.arrow.up", feature: .export)
+            // One source for this list, the guide and What's new: FeatureCatalog.
+            ForEach(FeatureCatalog.proFeatures) { feature in
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: feature.icon)
+                        .foregroundColor(.accentColor)
+                        .frame(width: 24)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(feature.title).font(.subheadline.bold())
+                        Text(feature.detail).font(.caption).opacity(0.7)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -126,11 +135,8 @@ struct UpgradeView: View {
             }
         } label: {
             Label(ctaLabel, systemImage: "star.fill")
-                .frame(maxWidth: .infinity)
-                .padding()
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .buttonStyle(PrimaryButtonStyle())
     }
 
     private var ctaLabel: String {
@@ -187,18 +193,6 @@ struct UpgradeView: View {
         }
     }
     #endif
-
-    private func featureRow(icon: String, feature: Feature) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .foregroundColor(.accentColor)
-                .frame(width: 24)
-            VStack(alignment: .leading) {
-                Text(feature.displayName).font(.subheadline.bold())
-                Text(feature.summary).font(.caption).opacity(0.6)
-            }
-        }
-    }
 
     private func tierCard(
         tier: Tier,
@@ -265,8 +259,9 @@ struct UpgradeView: View {
             .font(.caption2.bold())
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
-            .background(accent ? Color.orange : Color.accentColor)
-            .foregroundColor(.white)
-            .cornerRadius(8)
+            // Dark ink on both fills: white on lime or orange is unreadable.
+            .background(accent ? Color.orange : Color.fitPrimary)
+            .foregroundStyle(accent ? Color.black : Color.fitOnPrimary)
+            .clipShape(Capsule())
     }
 }

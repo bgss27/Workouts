@@ -22,7 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fittrack.app.BuildConfig
 import com.fittrack.app.ui.components.DetailHeader
-import com.fittrack.app.billing.FeatureGate
+import com.fittrack.app.ui.guide.FeatureCatalog
 import com.fittrack.app.billing.ProManager
 import com.fittrack.app.ui.theme.FitTrackTheme
 import java.text.DateFormat
@@ -69,7 +69,9 @@ fun UpgradeScreen(
                 Text("What's included in Pro", style = MaterialTheme.typography.titleMedium)
             }
 
-            items(featureItems()) { feature -> FeatureRow(feature) }
+            items(FeatureCatalog.proFeatures) { feature ->
+                FeatureRow(FeatureItem(feature.icon, feature.title, feature.description))
+            }
 
             if (!isPro) {
                 item {
@@ -193,7 +195,7 @@ private fun UpgradeHeader(isPro: Boolean) {
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = if (isPro) "You have access to all features"
-            else "Get ML-powered insights, all programs, and more",
+            else FeatureCatalog.UPGRADE_HEADLINE,
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
@@ -391,14 +393,6 @@ private data class FeatureItem(
     val description: String
 )
 
-// Only features that are actually live ship in the upgrade screen.
-// Add a new entry here when (and only when) the corresponding gate is implemented.
+// The rows come from FeatureCatalog.proFeatures. Only features that are
+// actually gated belong there: add one when (and only when) its gate ships.
 // Avoid listing aspirational features — Apple Guideline 5.0 / 2.3.1 risk on iOS.
-private fun featureItems(): List<FeatureItem> = listOf(
-    FeatureItem(Icons.Default.Psychology, FeatureGate.INSIGHTS.displayName, FeatureGate.INSIGHTS.description),
-    FeatureItem(Icons.Default.ShowChart, FeatureGate.FULL_HISTORY.displayName, FeatureGate.FULL_HISTORY.description),
-    FeatureItem(Icons.Default.AddCircle, FeatureGate.CUSTOM_EXERCISES.displayName, FeatureGate.CUSTOM_EXERCISES.description),
-    FeatureItem(Icons.Default.MonitorWeight, FeatureGate.BODY_METRICS.displayName, FeatureGate.BODY_METRICS.description),
-    FeatureItem(Icons.Default.Sync, FeatureGate.INTEGRATIONS.displayName, FeatureGate.INTEGRATIONS.description),
-    FeatureItem(Icons.Default.FileDownload, FeatureGate.EXPORT.displayName, FeatureGate.EXPORT.description),
-)

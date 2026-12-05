@@ -88,6 +88,8 @@
 		BB0000010000000000007014 /* WatchProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001007 /* WatchProtocol.swift */; };
 		BB0000010000000000007015 /* FitTrackWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001014 /* FitTrackWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		BB0000010000000000007016 /* FitTrackWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001015 /* FitTrackWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		BB0000010000000000007020 /* FeatureCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001020 /* FeatureCatalog.swift */; };
+		BB0000010000000000007021 /* GuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001021 /* GuideView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -217,6 +219,8 @@
 		BB0000010000000000001010 /* FitTrackWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FitTrackWidgets.entitlements; sourceTree = "<group>"; };
 		BB0000010000000000001014 /* FitTrackWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FitTrackWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB0000010000000000001015 /* FitTrackWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitTrackWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB0000010000000000001020 /* FeatureCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureCatalog.swift; sourceTree = "<group>"; };
+		BB0000010000000000001021 /* GuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -308,6 +312,7 @@
 			children = (
 				AA00000100000000001062 /* ProgressionAdvisor.swift */,
 				AA00000100000000001067 /* ExerciseCues.swift */,
+				BB0000010000000000001020 /* FeatureCatalog.swift */,
 				BB0000010000000000001000 /* WorkoutCsvImporter.swift */,
 				BB0000010000000000001001 /* WidgetSnapshotWriter.swift */,
 				BB0000010000000000001002 /* DeepLinkRouter.swift */,
@@ -422,6 +427,7 @@
 			isa = PBXGroup;
 			children = (
 				AA00000100000000001066 /* ProgressPhotosView.swift */,
+				BB0000010000000000001021 /* GuideView.swift */,
 				BB0000010000000000001005 /* CsvImportSheet.swift */,
 				AA000001000000000000159 /* BodyMetricsView.swift */,
 				AA000001000000000000125 /* SettingsView.swift */,
@@ -623,6 +629,8 @@
 				AA00000100000000000061 /* ProgressPhoto.swift in Sources */,
 				AA00000100000000000062 /* ProgressionAdvisor.swift in Sources */,
 				AA00000100000000000067 /* ExerciseCues.swift in Sources */,
+				BB0000010000000000007020 /* FeatureCatalog.swift in Sources */,
+				BB0000010000000000007021 /* GuideView.swift in Sources */,
 				BB0000010000000000007001 /* WorkoutCsvImporter.swift in Sources */,
 				BB0000010000000000007002 /* WidgetSnapshotWriter.swift in Sources */,
 				BB0000010000000000007003 /* DeepLinkRouter.swift in Sources */,

@@ -14,11 +14,11 @@ struct MyPlanView: View {
                     Text("No plan selected").font(.title3.bold())
                     Text("Browse routines and add a program").font(.caption).opacity(0.6)
                     NavigationLink("Browse Routines") { RoutineListView() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(AccentButtonStyle())
                 }
                 .padding()
-                .scrollContentBackground(.hidden)
-                .background(Color.fitBackground)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .fitScreenBackground()
                 .navigationTitle("My Plan")
             } else {
                 List {
@@ -47,10 +47,8 @@ struct MyPlanView: View {
                                     Spacer()
                                     NavigationLink(destination: ActiveWorkoutView(routine: plan.routine)) {
                                         Label("Start", systemImage: "play.fill")
-                                            .font(.caption.bold())
                                     }
-                                    .buttonStyle(.borderedProminent)
-                                    .controlSize(.small)
+                                    .buttonStyle(AccentButtonStyle(size: .small))
                                 }
 
                                 if let routine = plan.routine {

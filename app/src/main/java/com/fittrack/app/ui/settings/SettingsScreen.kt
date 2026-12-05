@@ -33,6 +33,8 @@ import com.fittrack.app.data.health.HealthConnectAvailability
 import com.fittrack.app.di.AppModule
 import com.fittrack.app.ui.components.ListRow
 import com.fittrack.app.ui.components.Overline
+import com.fittrack.app.ui.guide.FeatureCatalog
+import com.fittrack.app.ui.guide.WhatsNewSheet
 import com.fittrack.app.ui.components.PillChip
 import com.fittrack.app.ui.components.RowDivider
 import com.fittrack.app.ui.components.ScreenGutter
@@ -48,6 +50,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import com.fittrack.app.ui.theme.FitTrackTheme
 
 @Composable
 fun SettingsScreen(
@@ -55,9 +58,11 @@ fun SettingsScreen(
     proManager: ProManager,
     onNavigateToUpgrade: () -> Unit,
     onNavigateToBodyMetrics: () -> Unit,
+    onNavigateToGuide: () -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    var showWhatsNew by remember { mutableStateOf(false) }
     val viewModel: SettingsViewModel = viewModel(
         factory = SettingsViewModel.Factory(context, proManager)
     )
@@ -160,6 +165,16 @@ fun SettingsScreen(
         )
     }
 
+    if (showWhatsNew) {
+        WhatsNewSheet(
+            onSeeAll = {
+                showWhatsNew = false
+                onNavigateToGuide()
+            },
+            onDismiss = { showWhatsNew = false },
+        )
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = { ScreenHeader(title = "Settings") },
@@ -180,6 +195,25 @@ fun SettingsScreen(
                     isPro = isPro,
                     onUpgrade = onNavigateToUpgrade,
                 )
+            }
+
+            // Help: what the app can do, and what changed lately.
+            item {
+                SettingsGroup(label = "Help") {
+                    ListRow(
+                        title = "Feature guide",
+                        subtitle = "Everything FitTrack can do, and where to find it",
+                        icon = Icons.Default.MenuBook,
+                        onClick = onNavigateToGuide,
+                    )
+                    RowDivider()
+                    ListRow(
+                        title = "What's new",
+                        subtitle = "The latest additions",
+                        icon = Icons.Default.NewReleases,
+                        onClick = { showWhatsNew = true },
+                    )
+                }
             }
 
             // Profile
@@ -334,7 +368,7 @@ fun SettingsScreen(
                         title = "Rest timer alerts",
                         subtitle = "Notify when rest ends, even if the screen is locked",
                         icon = Icons.Default.NotificationsActive,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = FitTrackTheme.colors.info,
                         trailing = {
                             Switch(
                                 checked = restAlerts,
@@ -396,7 +430,7 @@ fun SettingsScreen(
                             ThemeMode.LIGHT -> "Always light"
                         },
                         icon = Icons.Default.Palette,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = FitTrackTheme.colors.info,
                     )
                     Row(
                         modifier = Modifier
@@ -425,7 +459,7 @@ fun SettingsScreen(
                     ListRow(
                         title = if (isPro) "Pro Member" else "Upgrade to Pro",
                         subtitle = if (isPro) "All features unlocked"
-                        else "ML insights, all programs, and more",
+                        else FeatureCatalog.UPGRADE_TEASER,
                         icon = Icons.Default.Star,
                         iconTint = if (isPro) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.tertiary,
@@ -494,14 +528,14 @@ fun SettingsScreen(
                     ListRow(
                         title = "Version",
                         icon = Icons.Default.Info,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = FitTrackTheme.colors.info,
                         trailing = { TrailingValue("1.0") },
                     )
                     RowDivider()
                     ListRow(
                         title = "Data storage",
                         icon = Icons.Default.Storage,
-                        iconTint = MaterialTheme.colorScheme.secondary,
+                        iconTint = FitTrackTheme.colors.info,
                         trailing = { TrailingValue("On-device only") },
                     )
                     RowDivider()
@@ -783,7 +817,7 @@ private fun HealthConnectRow(
         title = "Health Connect",
         subtitle = subtitle,
         icon = Icons.Default.Sync,
-        iconTint = MaterialTheme.colorScheme.secondary,
+        iconTint = FitTrackTheme.colors.info,
         trailing = {
             when {
                 !isPro -> PillChip(label = "Upgrade", selected = false, onClick = onUpgrade)

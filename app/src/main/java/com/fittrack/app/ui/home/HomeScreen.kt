@@ -44,6 +44,12 @@ import com.fittrack.app.ui.components.Tile
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
+import com.fittrack.app.data.WorkoutPrefs
+import com.fittrack.app.ui.guide.FeatureCatalog
+import com.fittrack.app.ui.guide.WhatsNew
+import com.fittrack.app.ui.guide.WhatsNewSheet
+import kotlinx.coroutines.flow.first
+import com.fittrack.app.ui.theme.FitTrackTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +67,7 @@ fun HomeScreen(
     onViewBodyMetrics: () -> Unit,
     onUpgrade: () -> Unit,
     onStartHomeWorkout: (List<Long>) -> Unit,
+    onViewGuide: () -> Unit,
 ) {
     val viewModel: HomeViewModel = viewModel(
         factory = HomeViewModel.Factory(
@@ -98,6 +105,34 @@ fun HomeScreen(
     ) { viewModel.refreshSteps() }
 
     val context = LocalContext.current
+
+    // "What's new": decided once per launch. People with no finished workouts
+    // are new, so nothing is "new" to them and the release is marked as seen.
+    var showWhatsNew by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (WhatsNew.checkedThisLaunch) return@LaunchedEffect
+        WhatsNew.checkedThisLaunch = true
+        if (WorkoutPrefs.whatsNewSeenRelease(context) >= WhatsNew.RELEASE) return@LaunchedEffect
+        val finished = appModule.workoutRepository.getCompletedWorkoutCount().first()
+        if (finished == 0) {
+            WorkoutPrefs.setWhatsNewSeenRelease(context, WhatsNew.RELEASE)
+        } else {
+            showWhatsNew = true
+        }
+    }
+    if (showWhatsNew) {
+        val markSeen = {
+            WorkoutPrefs.setWhatsNewSeenRelease(context, WhatsNew.RELEASE)
+            showWhatsNew = false
+        }
+        WhatsNewSheet(
+            onSeeAll = {
+                markSeen()
+                onViewGuide()
+            },
+            onDismiss = markSeen,
+        )
+    }
     val unit = remember { WeightUnits.preferred(context) }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -207,7 +242,7 @@ fun HomeScreen(
                         icon = Icons.Default.SelfImprovement,
                         title = "Home Workout",
                         subtitle = "Built from your gear",
-                        tint = MaterialTheme.colorScheme.secondary,
+                        tint = FitTrackTheme.colors.info,
                         onClick = { showHomeSheet = true },
                         modifier = Modifier.weight(1f),
                     )
@@ -366,7 +401,7 @@ fun HomeScreen(
                         icon = Icons.Default.Star,
                         tint = MaterialTheme.colorScheme.tertiary,
                         title = "Upgrade to Pro",
-                        subtitle = "Unlock ML insights, all programs, and more",
+                        subtitle = FeatureCatalog.UPGRADE_TEASER,
                         onClick = onUpgrade,
                     )
                 }
@@ -763,7 +798,7 @@ private fun StepsTile(
 ) {
     Tile {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(icon = Icons.Default.DirectionsWalk, tint = MaterialTheme.colorScheme.secondary)
+            IconBadge(icon = Icons.Default.DirectionsWalk, tint = FitTrackTheme.colors.info)
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text("Steps", style = MaterialTheme.typography.titleMedium)
