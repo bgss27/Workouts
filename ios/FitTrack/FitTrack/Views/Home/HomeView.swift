@@ -224,6 +224,18 @@ struct HomeView: View {
             break
         case .log:
             showLogPastFromLink = true
+        case .repeatWorkout:
+            let exercises = router.repeatExercises
+            router.repeatExercises = []
+            // One workout at a time: an open one wins.
+            if router.workoutOnScreen {
+                break
+            } else if resumeDraft != nil {
+                navigateToResume = true
+            } else if !exercises.isEmpty {
+                pendingHomeExercises = exercises
+                navigateToGeneratedWorkout = true
+            }
         case .resume:
             if resumeDraft != nil && !router.workoutOnScreen { navigateToResume = true }
         case .start(let routineKey):
@@ -639,6 +651,11 @@ private struct HomeStat: View {
 
 struct WorkoutHistoryView: View {
     @EnvironmentObject private var proManager: ProManager
+    @Environment(\.modelContext) private var modelContext
+    @State private var savingAsRoutine: Workout?
+    @State private var routineName = ""
+    @State private var showNamePrompt = false
+    @State private var savedNotice = false
     @Query(filter: #Predicate<Workout> { $0.endTime != nil },
            sort: \Workout.startTime, order: .reverse)
     private var completedWorkouts: [Workout]
@@ -660,7 +677,25 @@ struct WorkoutHistoryView: View {
             } else {
                 List {
                     ForEach(visible, id: \.persistentModelID) { workout in
-                        WorkoutHistoryRow(workout: workout)
+                        WorkoutHistoryRow(
+                            workout: workout,
+                            // One workout at a time.
+                            // Handed to Home, which owns the workout
+                            // screen: pushing it from this screen's own
+                            // destination sent SwiftUI into an update loop.
+                            onRepeat: WorkoutDraftStore.hasDraft ? nil : {
+                                DeepLinkRouter.shared.repeatWorkout(
+                                    with: workout.exercises
+                                        .sorted { $0.orderIndex < $1.orderIndex }
+                                        .compactMap(\.exercise)
+                                )
+                            },
+                            onSaveAsRoutine: {
+                                savingAsRoutine = workout
+                                routineName = RoutineBuilder.defaultName(for: workout)
+                                showNamePrompt = true
+                            }
+                        )
                     }
                     if isClamped {
                         FullHistoryUpgradeCta(
@@ -675,6 +710,15 @@ struct WorkoutHistoryView: View {
         }
         .navigationTitle("Workout History")
         .navigationBarTitleDisplayMode(.inline)
+        .saveAsRoutinePrompt(isPresented: $showNamePrompt, name: $routineName) { name in
+            guard let workout = savingAsRoutine else { return }
+            savedNotice = RoutineBuilder.save(
+                name: name, description: "", items: RoutineBuilder.items(from: workout), context: modelContext
+            ) != nil
+        }
+        .alert("Saved to My routines", isPresented: $savedNotice) {
+            Button("OK", role: .cancel) {}
+        }
     }
 
     private var emptyState: some View {
@@ -690,6 +734,9 @@ struct WorkoutHistoryView: View {
 
 private struct WorkoutHistoryRow: View {
     let workout: Workout
+    /// nil while another workout is in progress.
+    var onRepeat: (() -> Void)? = nil
+    var onSaveAsRoutine: (() -> Void)? = nil
 
     private var dateText: String {
         let f = DateFormatter()
@@ -714,16 +761,36 @@ private struct WorkoutHistoryRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(dateText).font(.fitRowTitle)
-            Text(summary)
-                .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
-                .lineLimit(2)
-            HStack(spacing: 12) {
-                Text(timeText).font(.fitMeta).foregroundStyle(Color.fitOnSurfaceVariant)
-                if let mins = workout.durationMinutes {
-                    Text("\(mins) min").font(.fitMeta).foregroundColor(.accentColor)
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(dateText).font(.fitRowTitle)
+                Text(summary)
+                    .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
+                    .lineLimit(2)
+                HStack(spacing: 12) {
+                    Text(timeText).font(.fitMeta).foregroundStyle(Color.fitOnSurfaceVariant)
+                    if let mins = workout.durationMinutes {
+                        Text("\(mins) min").font(.fitMeta).foregroundColor(.accentColor)
+                    }
                 }
+            }
+            Spacer(minLength: 0)
+            if !workout.exercises.isEmpty, onRepeat != nil || onSaveAsRoutine != nil {
+                Menu {
+                    if let onRepeat {
+                        Button(action: onRepeat) { Label("Repeat workout", systemImage: "arrow.clockwise") }
+                    }
+                    if let onSaveAsRoutine {
+                        Button(action: onSaveAsRoutine) { Label("Save as routine", systemImage: "list.bullet.rectangle") }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color.fitOnSurfaceVariant)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Workout actions")
             }
         }
         .padding(.vertical, 4)

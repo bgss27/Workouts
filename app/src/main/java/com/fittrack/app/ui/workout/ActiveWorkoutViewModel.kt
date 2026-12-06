@@ -124,7 +124,13 @@ sealed class FinishState {
      * [summary] feeds the celebration dialog and the share card; null when
      * nothing was logged (the session was dropped rather than recorded).
      */
-    data class Done(val prs: List<PRResult>, val summary: ShareSummary? = null) : FinishState()
+    data class Done(
+        val prs: List<PRResult>,
+        val summary: ShareSummary? = null,
+        /** The saved workout, and whether it was started from a routine. */
+        val workoutId: Long = 0,
+        val fromRoutine: Boolean = false,
+    ) : FinishState()
 }
 
 class ActiveWorkoutViewModel(
@@ -888,7 +894,7 @@ class ActiveWorkoutViewModel(
             }.getOrNull()
 
             _uiState.update { it.copy(isActive = false) }
-            _finishState.value = FinishState.Done(prs, summary)
+            _finishState.value = FinishState.Done(prs, summary, workoutId, fromRoutine = routineId != null)
         }
     }
 

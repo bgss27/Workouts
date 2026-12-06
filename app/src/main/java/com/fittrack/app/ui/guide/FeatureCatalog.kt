@@ -22,7 +22,9 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.TrendingUp
@@ -130,6 +132,11 @@ object FeatureCatalog {
                     Icons.Default.EventNote, destination = GuideDestination.ROUTINES,
                 ),
                 GuideEntry(
+                    "own_routines", "Your own routines",
+                    "Build a routine from scratch, or save a finished workout as one. Open Routines and tap New routine.",
+                    Icons.Default.PlaylistAdd, isNew = true, destination = GuideDestination.ROUTINES,
+                ),
+                GuideEntry(
                     "folders", "Routine folders",
                     "Long-press a routine to move it into a folder.",
                     Icons.Default.Folder, destination = GuideDestination.ROUTINES,
@@ -189,6 +196,11 @@ object FeatureCatalog {
         GuideSection(
             "Your data and devices",
             listOf(
+                GuideEntry(
+                    "backup", "Back up and restore",
+                    "Save everything to one file you keep, and bring it back after a new phone or a reinstall: Settings, Data.",
+                    Icons.Default.Save, isNew = true,
+                ),
                 GuideEntry(
                     "import", "Import from Strong or Hevy",
                     "Bring your history in from a CSV export: Settings, Data, Import workouts.",
@@ -255,9 +267,10 @@ object FeatureCatalog {
 /** The "What's new" card: which catalog entries to highlight for which release. */
 object WhatsNew {
     /** Bump when [highlightIds] changes; the card then shows once more. */
-    const val RELEASE = 1
+    const val RELEASE = 2
 
     private val highlightIds = listOf(
+        "own_routines", "backup",
         "log_sets", "rest_bar", "how_to", "prev_target", "timed", "volume", "import", "widget",
     )
 

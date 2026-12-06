@@ -13,20 +13,28 @@ enum StoreBackup {
     private static let stampKey = "fittrack_schema_stamp"
     private static let keep = 5
 
-    static func backupIfSchemaChanged(modelNames: [String]) {
+    static func backupIfSchemaChanged(modelNames: [String], storeURL: URL) {
         let stamp = modelNames.sorted().joined(separator: ",")
         let defaults = UserDefaults.standard
         let previous = defaults.string(forKey: stampKey)
         defer { defaults.set(stamp, forKey: stampKey) }
         // First launch (nothing to back up) or unchanged schema.
         guard let previous, previous != stamp else { return }
+        snapshot(storeURL: storeURL)
+    }
 
+    private static func backupsDirectory(for storeURL: URL) -> URL {
+        storeURL.deletingLastPathComponent().appendingPathComponent("Backups", isDirectory: true)
+    }
+
+    /// Copies the store files (main, -wal, -shm) to `Backups/` and returns
+    /// the snapshot's tag, or nil when there was no store or the copy failed.
+    /// Only call while SwiftData does not have the store open.
+    @discardableResult
+    static func snapshot(storeURL: URL) -> String? {
         let fm = FileManager.default
-        guard let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return }
-        let store = support.appendingPathComponent("default.store")
-        guard fm.fileExists(atPath: store.path) else { return }
-
-        let backups = support.appendingPathComponent("Backups", isDirectory: true)
+        guard fm.fileExists(atPath: storeURL.path) else { return nil }
+        let backups = backupsDirectory(for: storeURL)
         try? fm.createDirectory(at: backups, withIntermediateDirectories: true)
 
         let formatter = DateFormatter()
@@ -35,12 +43,32 @@ enum StoreBackup {
         let tag = formatter.string(from: Date())
 
         for suffix in ["", "-wal", "-shm"] {
-            let src = support.appendingPathComponent("default.store" + suffix)
+            let src = URL(fileURLWithPath: storeURL.path + suffix)
             guard fm.fileExists(atPath: src.path) else { continue }
             let dst = backups.appendingPathComponent("default.\(tag).store" + suffix)
-            try? fm.copyItem(at: src, to: dst)
+            try? fm.removeItem(at: dst)
+            do {
+                try fm.copyItem(at: src, to: dst)
+            } catch {
+                // The main file is the one that must exist.
+                if suffix.isEmpty { return nil }
+            }
         }
         prune(in: backups)
+        return tag
+    }
+
+    /// Puts the snapshot `tag` back as the live store. Used when a restore
+    /// from a backup file turns out not to open.
+    static func restoreSnapshot(tag: String, to storeURL: URL) {
+        let fm = FileManager.default
+        let backups = backupsDirectory(for: storeURL)
+        for suffix in ["", "-wal", "-shm"] {
+            let src = backups.appendingPathComponent("default.\(tag).store" + suffix)
+            let dst = URL(fileURLWithPath: storeURL.path + suffix)
+            try? fm.removeItem(at: dst)
+            if fm.fileExists(atPath: src.path) { try? fm.copyItem(at: src, to: dst) }
+        }
     }
 
     private static func prune(in dir: URL) {

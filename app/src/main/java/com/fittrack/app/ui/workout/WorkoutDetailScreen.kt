@@ -20,6 +20,7 @@ import com.fittrack.app.data.WeightUnits
 import com.fittrack.app.data.SetFormat
 import com.fittrack.app.data.entity.TrackingMode
 import com.fittrack.app.ui.components.DetailHeader
+import com.fittrack.app.ui.components.SaveAsRoutineDialog
 import androidx.compose.material.icons.filled.Share
 import com.fittrack.app.data.relation.WorkoutWithExercises
 import com.fittrack.app.share.ShareSummary
@@ -27,6 +28,14 @@ import com.fittrack.app.share.WorkoutShareCard
 import com.fittrack.app.data.entity.WorkoutExercise
 import com.fittrack.app.data.entity.WorkoutSet
 import com.fittrack.app.di.AppModule
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Replay
+import com.fittrack.app.data.WorkoutDraftStore
+import com.fittrack.app.ui.routines.RoutineNotice
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -35,6 +44,7 @@ import java.util.*
 fun WorkoutDetailScreen(
     appModule: AppModule,
     workoutId: Long,
+    onRepeat: (List<Long>) -> Unit,
     onBack: () -> Unit
 ) {
     val viewModel: WorkoutDetailViewModel = viewModel(
@@ -46,8 +56,23 @@ fun WorkoutDetailScreen(
     val dateFormat = SimpleDateFormat("EEEE, MMM d, yyyy 'at' HH:mm", Locale.getDefault())
     val context = LocalContext.current
     val unit = remember { WeightUnits.preferred(context) }
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var menuOpen by remember { mutableStateOf(false) }
+    // Name being typed in the "Save as routine" dialog; null = dialog closed.
+    var routineName by remember { mutableStateOf<String?>(null) }
+    // "Repeat workout" is not offered while another workout is open.
+    var workoutInProgress by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        workoutInProgress = withContext(Dispatchers.IO) {
+            val draft = WorkoutDraftStore(context.applicationContext).load()
+            val active = appModule.workoutRepository.getActiveWorkout()
+            draft != null && active != null && active.id == draft.workoutId
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             DetailHeader(
                 title = "Workout Detail",
@@ -63,6 +88,40 @@ fun WorkoutDetailScreen(
                                 contentDescription = "Share workout",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
+                        Box {
+                            IconButton(onClick = { menuOpen = true }) {
+                                Icon(
+                                    Icons.Default.MoreVert,
+                                    contentDescription = "Workout options",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Save as routine") },
+                                    leadingIcon = { Icon(Icons.Default.BookmarkAdd, contentDescription = null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        scope.launch {
+                                            routineName = appModule.routineFromWorkout.defaultName(workoutId)
+                                        }
+                                    },
+                                )
+                                if (!workoutInProgress) {
+                                    DropdownMenuItem(
+                                        text = { Text("Repeat workout") },
+                                        leadingIcon = { Icon(Icons.Default.Replay, contentDescription = null) },
+                                        onClick = {
+                                            menuOpen = false
+                                            scope.launch {
+                                                val ids = appModule.routineFromWorkout.exerciseIds(workoutId)
+                                                if (ids.isNotEmpty()) onRepeat(ids)
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                 },
@@ -190,6 +249,23 @@ fun WorkoutDetailScreen(
                 }
             }
         }
+    }
+
+    routineName?.let { defaultName ->
+        SaveAsRoutineDialog(
+            defaultName = defaultName,
+            onSave = { name ->
+                routineName = null
+                scope.launch {
+                    val saved = appModule.routineFromWorkout.save(workoutId, name, unit)
+                    snackbarHostState.showSnackbar(
+                        if (saved != null) RoutineNotice.SAVED else "This workout has no exercises to save.",
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+            },
+            onDismiss = { routineName = null },
+        )
     }
 }
 

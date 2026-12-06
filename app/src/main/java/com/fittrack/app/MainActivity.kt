@@ -25,6 +25,9 @@ import com.fittrack.app.ui.theme.FitTrackTheme
 import com.fittrack.app.data.AppRefresh
 import com.fittrack.app.data.ThemePrefs
 import com.fittrack.app.data.WorkoutDraftStore
+import com.fittrack.app.data.backup.PendingRestore
+import com.fittrack.app.data.backup.RestoreOutcome
+import com.fittrack.app.ui.settings.MessageDialog
 import com.fittrack.app.shortcuts.DeepLink
 import com.fittrack.app.shortcuts.DeepLinks
 import kotlinx.coroutines.flow.first
@@ -79,6 +82,28 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                }
+
+                // Result of a restore that was applied at this start, shown once.
+                var restoreOutcome by remember {
+                    mutableStateOf(PendingRestore.consumeOutcome(applicationContext))
+                }
+                when (val outcome = restoreOutcome) {
+                    is RestoreOutcome.Restored -> MessageDialog(
+                        title = "Backup restored",
+                        message = when (outcome.workouts) {
+                            0 -> "Everything in the backup is back in the app."
+                            1 -> "1 workout is back in the app."
+                            else -> "${outcome.workouts} workouts are back in the app."
+                        },
+                        onDismiss = { restoreOutcome = null },
+                    )
+                    RestoreOutcome.Failed -> MessageDialog(
+                        title = "Restore failed",
+                        message = "Your data was left as it was.",
+                        onDismiss = { restoreOutcome = null },
+                    )
+                    null -> Unit
                 }
 
                 Scaffold(

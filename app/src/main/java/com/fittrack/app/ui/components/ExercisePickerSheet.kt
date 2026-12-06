@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,6 +53,10 @@ import com.fittrack.app.data.repository.ExerciseImageRepository
  * current [query] and [selectedGroup]. Pass a null [onQueryChange] or
  * [onGroupChange] to hide that control (the swap list is already narrowed to
  * one muscle group). [onCreateCustom] adds a "Create custom exercise" row.
+ *
+ * Picking several: pass [selectedIds] (the caller toggles an id in [onPick])
+ * and [onConfirm]; rows then show a tick and a "Add N exercises" button is
+ * docked at the bottom.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +73,8 @@ fun ExercisePickerSheet(
     onCreateCustom: (() -> Unit)? = null,
     emptyText: String = "No exercises match.",
     rowActionLabel: String? = "Add",
+    selectedIds: Set<Long>? = null,
+    onConfirm: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -143,10 +151,26 @@ fun ExercisePickerSheet(
                         placeholderIcon = Icons.Default.FitnessCenter,
                         accent = false,
                         trailingLabel = rowActionLabel,
+                        selected = selectedIds?.contains(exercise.id),
                         onClick = { onPick(exercise) },
                     )
                 }
                 item(key = "bottom-space") { Spacer(Modifier.height(24.dp)) }
+            }
+            if (selectedIds != null && onConfirm != null) {
+                val count = selectedIds.size
+                PrimaryButton(
+                    text = when (count) {
+                        0 -> "Add exercises"
+                        1 -> "Add 1 exercise"
+                        else -> "Add $count exercises"
+                    },
+                    onClick = onConfirm,
+                    enabled = count > 0,
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = ScreenGutter, vertical = 12.dp),
+                )
             }
         }
     }
@@ -161,6 +185,8 @@ private fun PickerRow(
     accent: Boolean,
     trailingLabel: String?,
     onClick: () -> Unit,
+    /** Non-null in pick-several mode: whether this row is ticked. */
+    selected: Boolean? = null,
 ) {
     Row(
         modifier = Modifier
@@ -208,11 +234,18 @@ private fun PickerRow(
                 )
             }
         }
-        if (trailingLabel != null) {
+        if (selected == true) {
+            Icon(
+                Icons.Default.CheckCircle,
+                contentDescription = "Selected",
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        } else if (trailingLabel != null) {
             Icon(
                 Icons.Default.Add,
                 contentDescription = trailingLabel,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = if (selected == null) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

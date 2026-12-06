@@ -11,6 +11,9 @@ struct RoutineListView: View {
     @State private var renamingFolder: String?
     @State private var renameText = ""
     @State private var collapsedFolders: Set<String> = []
+    @State private var showNewRoutine = false
+    @State private var editing: Routine?
+    @State private var deleting: Routine?
 
     var filteredRoutines: [Routine] {
         routines.filter { r in
@@ -24,8 +27,14 @@ struct RoutineListView: View {
         return grouped.sorted { $0.key < $1.key }
     }
 
+    /// Built-in single-day routines. The user's own are listed separately.
     var standaloneRoutines: [Routine] {
-        filteredRoutines.filter { $0.programName == nil }
+        filteredRoutines.filter { $0.programName == nil && $0.isPreBuilt }
+    }
+
+    /// Routines the user built, duplicated or saved from a workout.
+    var myRoutines: [Routine] {
+        routines.filter { !$0.isPreBuilt && $0.programName == nil }
     }
 
     /// Standalone routines with no folder, listed first.
@@ -53,6 +62,11 @@ struct RoutineListView: View {
                             PillChip(label: "Single Day", selected: selectedDays == 0) { selectedDays = selectedDays == 0 ? nil : 0 }
                         }
                         .padding(.horizontal, Fit.gutter)
+                    }
+
+                    // The user's own routines; hidden only by the program filters.
+                    if selectedDays == nil || selectedDays == 0 {
+                        myRoutinesSection
                     }
 
                     // Programs
@@ -126,6 +140,23 @@ struct RoutineListView: View {
             .scrollContentBackground(.hidden)
             .background(Color.fitBackground)
             .navigationTitle("Routines")
+            .sheet(isPresented: $showNewRoutine) {
+                RoutineEditorView(routine: nil) { _ in toastMessage = "Saved to My routines" }
+            }
+            .sheet(item: $editing) { routine in
+                RoutineEditorView(routine: routine)
+            }
+            .alert("Delete routine?", isPresented: Binding(
+                get: { deleting != nil },
+                set: { if !$0 { deleting = nil } }
+            ), presenting: deleting) { routine in
+                Button("Delete", role: .destructive) {
+                    withAnimation(FitMotion.snappy) { RoutineBuilder.delete(routine, context: modelContext) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("It is also removed from My Plan. Your workout history is not affected.")
+            }
             .sheet(item: $folderTarget) { routine in
                 RoutineFolderSheet(routine: routine, existingFolders: allFolderNames)
                     .presentationDetents([.medium, .large])
@@ -153,6 +184,31 @@ struct RoutineListView: View {
 
     // MARK: - Rows
 
+    private var myRoutinesSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("My routines").font(.fitSectionTitle)
+                Spacer()
+                Button {
+                    showNewRoutine = true
+                } label: {
+                    Label("New routine", systemImage: "plus")
+                }
+                .buttonStyle(CompactButtonStyle(level: .primary, size: .small))
+            }
+            if myRoutines.isEmpty {
+                Text("Build your own, or save a finished workout as a routine.")
+                    .font(.fitSupporting)
+                    .foregroundStyle(Color.fitOnSurfaceVariant)
+            } else {
+                ForEach(myRoutines, id: \.self) { routine in
+                    standaloneRow(routine)
+                }
+            }
+        }
+        .padding(.horizontal, Fit.gutter)
+    }
+
     private func standaloneRow(_ routine: Routine) -> some View {
         NavigationLink(destination: RoutineDetailView(routine: routine)) {
             HStack {
@@ -173,6 +229,17 @@ struct RoutineListView: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
+            if !routine.isPreBuilt {
+                Button { editing = routine } label: { Label("Edit", systemImage: "pencil") }
+            }
+            Button {
+                if RoutineBuilder.duplicate(routine, context: modelContext) != nil {
+                    toastMessage = "Saved to My routines"
+                }
+            } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+            if !routine.isPreBuilt {
+                Button(role: .destructive) { deleting = routine } label: { Label("Delete", systemImage: "trash") }
+            }
             Button { folderTarget = routine } label: {
                 Label("Move to folder…", systemImage: "folder")
             }

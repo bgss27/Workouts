@@ -35,6 +35,7 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.fittrack.app.ui.components.RollingDigits
+import com.fittrack.app.ui.components.SaveAsRoutineDialog
 import com.fittrack.app.ui.components.SlideUpSnackbarHost
 import com.fittrack.app.ui.theme.FitMotion
 import com.fittrack.app.ui.theme.rememberFitHaptics
@@ -311,13 +312,38 @@ fun ActiveWorkoutScreen(
         }
     }
     if (done?.summary != null) {
+        // "Save as routine" for a workout that was not started from one.
+        val saveScope = rememberCoroutineScope()
+        var routineName by remember { mutableStateOf<String?>(null) }
+        var savedAsRoutine by remember { mutableStateOf(false) }
         PostWorkoutCelebration(
             prs = done.prs,
             summary = done.summary,
             displayUnit = uiState.weightUnit,
             onShare = { WorkoutShareCard.share(shareContext, done.summary) },
             onDismiss = onWorkoutComplete,
+            onSaveAsRoutine = if (done.fromRoutine || done.workoutId == 0L) null else {
+                {
+                    saveScope.launch {
+                        routineName = appModule.routineFromWorkout.defaultName(done.workoutId)
+                    }
+                }
+            },
+            savedAsRoutine = savedAsRoutine,
         )
+        routineName?.let { defaultName ->
+            SaveAsRoutineDialog(
+                defaultName = defaultName,
+                onSave = { name ->
+                    routineName = null
+                    saveScope.launch {
+                        val saved = appModule.routineFromWorkout.save(done.workoutId, name, uiState.weightUnit)
+                        if (saved != null) savedAsRoutine = true
+                    }
+                },
+                onDismiss = { routineName = null },
+            )
+        }
     }
 
     // Intercept system back so the user can't accidentally orphan a workout

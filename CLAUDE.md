@@ -58,7 +58,8 @@ Single branch, also the default: `claude/android-workout-tracker-Vd8Eq`.
 
   If a build fails with a transform or lock error from a stale daemon, add
   `--no-daemon` or run `./gradlew --stop`.
-- Unit tests: `app/src/test` (CSV import parser, watch protocol).
+- Unit tests: `app/src/test` (CSV import parser, watch protocol, backup
+  file format, routine text).
 - Database: `data/db/FitTrackDatabase.kt`, version 12, migrations 3→4 to
   11→12 in that file, exported schemas in `app/schemas/`.
 - Routes: `ui/navigation/Screen.kt`; graph and transitions in `NavGraph.kt`.
@@ -115,6 +116,48 @@ Single branch, also the default: `claude/android-workout-tracker-Vd8Eq`.
   then relaunch. `fittrack://start`, `resume` and `log` open the workout
   screens.
 
+## Backup, restore and own routines
+
+Both free, both platforms, no schema change.
+
+- **Backup file**: `FitTrack-backup-YYYY-MM-DD.fittrackbackup`, JSON with a
+  header (`format`, `formatVersion` 1, `platform`, `schemaVersion`,
+  `createdAt`, `counts`), whitelisted `settings`, and the whole database as
+  base64. Android: `data/backup/` (`BackupFile`, `BackupManager`,
+  `PendingRestore`). iOS: `Services/BackupFile.swift`,
+  `Views/Settings/BackupViews.swift`.
+- A backup restores only on the platform that made it (the databases
+  differ); CSV is the way across. Progress photo files are not in a backup;
+  photo rows without a file are dropped after a restore. Pro status and the
+  open workout draft never travel.
+- **Restore is staged, then applied at the next start before the database
+  opens**: the current database is copied aside first (same backups folder
+  as upgrades, last 5 kept) and put back if the restored one will not open.
+  Android relaunches itself; iOS shows "Restore ready" and has to be closed
+  and opened again. Both rows are disabled while a workout is in progress.
+- **A new user preference must be added to the settings whitelist** on both
+  platforms (`PendingRestore.SETTINGS_WHITELIST`, `BackupFile.settingKeys`)
+  or a restore silently leaves it out. Never whitelist entitlement flags.
+- iOS: `FitStore.schemaVersion` (in `FitTrackApp.swift`, now 3) is written
+  into backups and checked on restore. **Bump it whenever a SwiftData model
+  changes.** The store is pinned to Application Support
+  (`groupContainer: .none`) so signing with the App Group later does not
+  open an empty store.
+- **Own routines**: built-in routines (`isPreBuilt`) are read-only and can
+  only be duplicated ("<name> copy"); the user's own can be edited,
+  duplicated and deleted (delete also removes them from My Plan). Android
+  re-seeds built-ins by name at launch and compares against built-in rows
+  only. Editor: `ui/routines/RoutineEditorScreen.kt`,
+  `Views/Routines/RoutineEditorView.swift` (logic in
+  `Services/RoutineBuilder.swift`, `domain/RoutineFromWorkout.kt`).
+  "Save as routine" is on the post-workout summary (only when the workout
+  was not started from a routine) and on past workouts, with "Repeat".
+- iOS traps met here: a second `.fileImporter` inside a view that already
+  has one never opens (use a document picker sheet); presentation modifiers
+  on a `Group` of Form rows do not show (attach each to one row); pushing
+  the workout screen from the history screen's own `navigationDestination`
+  hangs the app, so Repeat goes through `DeepLinkRouter.repeatWorkout`.
+
 ## This Mac
 
 - Disk space is usually short (often under 10 GB free). Check `df -h /`
@@ -122,6 +165,14 @@ Single branch, also the default: `claude/android-workout-tracker-Vd8Eq`.
   simulator runtime has been reclaimed by macOS when space ran low; if
   `/Library/Developer/CoreSimulator/Volumes/` is empty, ask before
   re-downloading it (about 8 GB).
+- Quick space without deleting anything that has to be downloaded again:
+  each simulator runtime keeps a 2 to 4 GB launch cache under
+  `/Library/Developer/CoreSimulator/Caches/dyld/`. Drop the ones for
+  runtimes not in use with
+  `xcrun simctl runtime dyld_shared_cache remove com.apple.CoreSimulator.SimRuntime.<name>`
+  (they are rebuilt when that runtime is next booted).
+- Simulator taps sent right after a launch, an alert or a navigation are
+  often dropped: look at the screen before repeating one.
 - Temporary folders do not survive a reboot. Never promise that a build
   made today will still be there tomorrow.
 
@@ -159,14 +210,18 @@ where they can.
 Shipped on both platforms: feature tiers 1 to 3 (including CSV import,
 shortcuts, widgets, watch apps), the UX review top five, the feature guide
 and What's new, and all four modernize steps (shell and colours, one
-component set, type scale, motion/haptics/charts). The Android phone has
-the latest build. The iPhone has the latest app-only build (no widget, no
-watch app).
+component set, type scale, motion/haptics/charts), backup and restore to a
+file, and the user's own routines. Neither phone has the backup and routines
+build yet: both are one build behind (the iPhone's is app-only, no widget,
+no watch app).
 
 Open decisions, waiting on the owner:
 
 - iOS widget and watch app on the devices: blocked on the owner accepting
   the Apple Program License Agreement, then the watchOS platform download.
+- `AndroidManifest.xml` has `android:allowBackup="true"`, so Android's own
+  backup may copy app data to the owner's Google account. Keep it (a free
+  safety net) or turn it off (strictly on-device)?
 - Android dependency upgrades that would allow shared-element transitions,
   newer haptics and the Live Update chip (deliberately out of step 4).
 

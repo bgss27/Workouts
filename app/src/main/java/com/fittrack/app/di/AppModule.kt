@@ -1,6 +1,7 @@
 package com.fittrack.app.di
 
 import android.content.Context
+import com.fittrack.app.data.backup.BackupManager
 import com.fittrack.app.data.db.FitTrackDatabase
 import com.fittrack.app.data.export.CsvExporter
 import com.fittrack.app.data.importer.WorkoutCsvImporter
@@ -11,6 +12,7 @@ import com.fittrack.app.data.repository.ProgressPhotoRepository
 import com.fittrack.app.data.repository.RoutineRepository
 import com.fittrack.app.data.repository.UserPlanRepository
 import com.fittrack.app.data.repository.WorkoutRepository
+import com.fittrack.app.domain.RoutineFromWorkout
 import com.fittrack.app.domain.analysis.ProgressAnalyzer
 import com.fittrack.app.domain.analysis.RoutineSuggestionEngine
 import com.fittrack.app.domain.analysis.VolumeAnalyzer
@@ -35,9 +37,11 @@ class AppModule(context: Context) {
         volumeAnalyzer,
     )
     val routineSuggestionEngine = RoutineSuggestionEngine(exerciseRepository, routineRepository)
+    val routineFromWorkout = RoutineFromWorkout(workoutRepository, exerciseRepository, routineRepository)
     val mlAnalysisEngine = MlAnalysisEngine(workoutRepository, exerciseRepository)
 
     val healthConnectService = HealthConnectService(context)
     val csvExporter = CsvExporter(workoutRepository, exerciseRepository)
     val csvImporter = WorkoutCsvImporter(database)
+    val backupManager = BackupManager(context, database)
 }

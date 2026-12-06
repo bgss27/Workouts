@@ -43,6 +43,29 @@ object DatabaseBackup {
         return dir
     }
 
+    /**
+     * Copy [dbName] as it is now (plus -wal / -shm) into `databases/backups/`,
+     * whatever its version. Used before a restore replaces it. Returns the
+     * copied main file, or null when there is no database or the copy failed.
+     */
+    fun snapshot(context: Context, dbName: String): File? {
+        val main = context.getDatabasePath(dbName)
+        if (!main.exists() || main.length() < 100) return null
+        val onDisk = readUserVersion(main) ?: 0
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val dir = File(main.parentFile, "backups").apply { mkdirs() }
+        val target = File(dir, "$dbName.v$onDisk.$stamp")
+        return runCatching {
+            main.copyTo(target, overwrite = true)
+            for (ext in listOf("-wal", "-shm")) {
+                val side = File(main.path + ext)
+                if (side.exists()) side.copyTo(File(target.path + ext), overwrite = true)
+            }
+            prune(dir, dbName)
+            target
+        }.getOrNull()
+    }
+
     /** List backup main files, newest first. */
     fun list(context: Context, dbName: String): List<File> {
         val dir = File(context.getDatabasePath(dbName).parentFile, "backups")

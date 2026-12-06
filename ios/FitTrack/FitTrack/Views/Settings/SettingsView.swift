@@ -222,6 +222,7 @@ struct SettingsView: View {
 
                 // Data
                 Section("Data") {
+                    BackupRows()
                     HStack(spacing: 12) {
                         Image(systemName: "square.and.arrow.up")
                             .foregroundColor(.accentColor)

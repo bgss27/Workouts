@@ -51,6 +51,10 @@
 		AA000001000000000000051 /* Color+FitTrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000151 /* Color+FitTrack.swift */; };
 		BB0000010000000000007023 /* FitCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001023 /* FitCharts.swift */; };
 		BB0000010000000000007022 /* FitMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001022 /* FitMotion.swift */; };
+		BB0000010000000000007027 /* RoutineEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001027 /* RoutineEditorView.swift */; };
+		BB0000010000000000007026 /* BackupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001026 /* BackupViews.swift */; };
+		BB0000010000000000007025 /* RoutineBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001025 /* RoutineBuilder.swift */; };
+		BB0000010000000000007024 /* BackupFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000001024 /* BackupFile.swift */; };
 		AA000001000000000000052 /* free_exercise_db.json in Resources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000152 /* free_exercise_db.json */; };
 		AA00000100000000000067 /* ExerciseCues.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000100000000001067 /* ExerciseCues.swift */; };
 		AA00000100000000000068 /* exercise_cues.json in Resources */ = {isa = PBXBuildFile; fileRef = AA00000100000000001068 /* exercise_cues.json */; };
@@ -184,6 +188,10 @@
 		AA000001000000000000151 /* Color+FitTrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+FitTrack.swift"; sourceTree = "<group>"; };
 		BB0000010000000000001023 /* FitCharts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitCharts.swift; sourceTree = "<group>"; };
 		BB0000010000000000001022 /* FitMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitMotion.swift; sourceTree = "<group>"; };
+		BB0000010000000000001027 /* RoutineEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineEditorView.swift; sourceTree = "<group>"; };
+		BB0000010000000000001026 /* BackupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupViews.swift; sourceTree = "<group>"; };
+		BB0000010000000000001025 /* RoutineBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineBuilder.swift; sourceTree = "<group>"; };
+		BB0000010000000000001024 /* BackupFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupFile.swift; sourceTree = "<group>"; };
 		AA000001000000000000152 /* free_exercise_db.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = free_exercise_db.json; sourceTree = "<group>"; };
 		AA00000100000000001067 /* ExerciseCues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseCues.swift; sourceTree = "<group>"; };
 		AA00000100000000001068 /* exercise_cues.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = exercise_cues.json; sourceTree = "<group>"; };
@@ -325,6 +333,8 @@
 				AA00000100000000001063 /* VolumeGuidance.swift */,
 				AA00000100000000001064 /* ProgressPhotoStore.swift */,
 				AA00000100000000000015B /* StoreBackup.swift */,
+				BB0000010000000000001025 /* RoutineBuilder.swift */,
+				BB0000010000000000001024 /* BackupFile.swift */,
 				AA00000100000000000015D /* LastSessionLookup.swift */,
 				AA00000100000000000015C /* RestTimerNotifier.swift */,
 				AA000001000000000000156 /* StreakCalculator.swift */,
@@ -398,6 +408,7 @@
 				AA000001000000000000118 /* RoutineListView.swift */,
 				AA000001000000000000119 /* RoutineDetailView.swift */,
 				AA00000100000000000015F /* RoutineFolderSheet.swift */,
+				BB0000010000000000001027 /* RoutineEditorView.swift */,
 			);
 			path = Routines;
 			sourceTree = "<group>";
@@ -433,6 +444,7 @@
 				AA00000100000000001066 /* ProgressPhotosView.swift */,
 				BB0000010000000000001021 /* GuideView.swift */,
 				BB0000010000000000001005 /* CsvImportSheet.swift */,
+				BB0000010000000000001026 /* BackupViews.swift */,
 				AA000001000000000000159 /* BodyMetricsView.swift */,
 				AA000001000000000000125 /* SettingsView.swift */,
 			);
@@ -702,6 +714,10 @@
 				AA000001000000000000051 /* Color+FitTrack.swift in Sources */,
 				BB0000010000000000007023 /* FitCharts.swift in Sources */,
 				BB0000010000000000007022 /* FitMotion.swift in Sources */,
+				BB0000010000000000007027 /* RoutineEditorView.swift in Sources */,
+				BB0000010000000000007026 /* BackupViews.swift in Sources */,
+				BB0000010000000000007025 /* RoutineBuilder.swift in Sources */,
+				BB0000010000000000007024 /* BackupFile.swift in Sources */,
 				AA000001000000000000053 /* LogPastWorkoutView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

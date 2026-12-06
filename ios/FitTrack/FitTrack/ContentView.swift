@@ -7,6 +7,8 @@ struct ContentView: View {
     @State private var selectedTab = 0
     @ObservedObject private var router = DeepLinkRouter.shared
     @State private var hasSeeded = false
+    /// Result of a backup restore applied at this launch; shown once.
+    @State private var restoreOutcome: BackupFile.Outcome?
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -61,6 +63,27 @@ struct ContentView: View {
             if !hasSeeded {
                 SeedData.seedIfNeeded(context: modelContext)
                 hasSeeded = true
+                if let outcome = BackupFile.takeOutcome() {
+                    if case .restored = outcome { BackupFile.removePhotosWithoutFiles(context: modelContext) }
+                    restoreOutcome = outcome
+                }
+            }
+        }
+        .alert(
+            restoreOutcome == .failed ? "Restore failed" : "Backup restored",
+            isPresented: Binding(get: { restoreOutcome != nil }, set: { if !$0 { restoreOutcome = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            switch restoreOutcome {
+            case .restored(let workouts):
+                switch workouts {
+                case 0: Text("Everything in the backup is back in the app.")
+                case 1: Text("1 workout is back in the app.")
+                default: Text("\(workouts) workouts are back in the app.")
+                }
+            default:
+                Text("Your data was left as it was.")
             }
         }
     }

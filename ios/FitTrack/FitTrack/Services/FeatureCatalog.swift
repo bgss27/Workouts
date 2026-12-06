@@ -71,6 +71,9 @@ enum FeatureCatalog {
             Entry(id: "programs", title: "Programs and My Plan",
                   summary: "Pick a 3-day or 5-day program, or add single routines to your plan.",
                   icon: "list.clipboard.fill", destination: .routines),
+            Entry(id: "own_routines", title: "Your own routines",
+                  summary: "Build a routine from scratch, or save a finished workout as one. Open Routines and tap New routine.",
+                  icon: "list.bullet.rectangle.fill", isNew: true, destination: .routines),
             Entry(id: "folders", title: "Routine folders",
                   summary: "Long-press a routine to move it into a folder.",
                   icon: "folder.fill", destination: .routines),
@@ -105,6 +108,9 @@ enum FeatureCatalog {
                   icon: "clock.arrow.circlepath", destination: .history),
         ]),
         Section(title: "Your data and devices", entries: [
+            Entry(id: "backup", title: "Back up and restore",
+                  summary: "Save everything to one file you keep, and bring it back after a new phone or a reinstall: Settings, Data.",
+                  icon: "externaldrive.fill", isNew: true),
             Entry(id: "import", title: "Import from Strong or Hevy",
                   summary: "Bring your history in from a CSV export: Settings, Data, Import workouts.",
                   icon: "square.and.arrow.down", isNew: true),
@@ -136,9 +142,9 @@ enum FeatureCatalog {
     // MARK: - What's new
 
     /// Bump when `highlightIDs` changes; users see the card once per release.
-    static let release = 1
+    static let release = 2
     static let seenReleaseKey = "whats_new_seen_release"
-    static let highlightIDs = ["log_sets", "rest_bar", "how_to", "prev_target", "timed", "volume", "import", "widget"]
+    static let highlightIDs = ["own_routines", "backup", "log_sets", "rest_bar", "how_to", "prev_target", "timed", "volume", "import", "widget"]
     static var highlights: [Entry] { highlightIDs.compactMap(entry) }
 
     // MARK: - Pro

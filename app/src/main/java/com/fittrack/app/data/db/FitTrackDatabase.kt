@@ -1,5 +1,8 @@
 package com.fittrack.app.data.db
 
+import com.fittrack.app.data.backup.PendingRestore
+import com.fittrack.app.data.repository.ProgressPhotoRepository
+import java.io.File
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
@@ -342,6 +345,8 @@ abstract class FitTrackDatabase : RoomDatabase() {
         const val DB_NAME = "fittrack_database"
         /** Must match the @Database version above; checked by DatabaseBackup. */
         const val DB_VERSION = 12
+        /** Oldest schema the migrations below can bring forward; older backups are refused. */
+        const val MIN_RESTORABLE_VERSION = 3
 
         /** Application context for the one-time catalog import in onCreate. */
         @Volatile private var seedContext: Context? = null
@@ -455,12 +460,18 @@ abstract class FitTrackDatabase : RoomDatabase() {
         fun getInstance(context: Context): FitTrackDatabase {
             seedContext = context.applicationContext
             return INSTANCE ?: synchronized(this) {
+                INSTANCE?.let { return it }
+                val appContext = context.applicationContext
+                // "Restore from a file" stages a database for this moment:
+                // swap it in before anything opens the old one.
+                PendingRestore.applyIfStaged(appContext, DB_NAME)
+
                 // Snapshot the file before Room touches it with a newer schema.
                 // Cheap, and it means a bad migration is recoverable.
-                DatabaseBackup.backupBeforeUpgrade(context.applicationContext, DB_NAME, DB_VERSION)
+                DatabaseBackup.backupBeforeUpgrade(appContext, DB_NAME, DB_VERSION)
 
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
+                fun build(): FitTrackDatabase = Room.databaseBuilder(
+                    appContext,
                     FitTrackDatabase::class.java,
                     DB_NAME
                 )
@@ -470,14 +481,35 @@ abstract class FitTrackDatabase : RoomDatabase() {
                     // history in production.
                     .addCallback(SeedCallback())
                     .build()
+
+                var instance = build()
+                if (PendingRestore.appliedThisStart) {
+                    // Open the restored file now (this also runs any migration
+                    // it needs). If it will not open, go back to the database
+                    // that was there before the restore.
+                    val opens = runCatching { instance.openHelper.writableDatabase }.isSuccess
+                    if (!opens) {
+                        runCatching { instance.close() }
+                        PendingRestore.rollBack(appContext, DB_NAME)
+                        instance = build()
+                    }
+                }
                 INSTANCE = instance
                 // Safety net for installs whose seed partially ran in the
                 // past (foreign-key ID mismatches, mid-seed crashes, etc.).
                 // Both repair steps are name-based and idempotent — they're
                 // no-ops unless something is actually missing. Skip on a
                 // truly fresh install (onCreate handles that path).
-                val appContext = context.applicationContext
                 CoroutineScope(Dispatchers.IO).launch {
+                    // Photos are not in a backup: after a restore, drop rows
+                    // whose image is not on this device.
+                    runCatching {
+                        PendingRestore.removePhotoRowsWithoutFiles(
+                            appContext,
+                            instance.progressPhotoDao(),
+                            File(appContext.filesDir, ProgressPhotoRepository.DIR),
+                        )
+                    }
                     val exerciseCount = instance.exerciseDao().getCount()
                     if (exerciseCount > 0) {
                         SeedCallback.reseedMissingExercises(instance)
@@ -591,7 +623,9 @@ abstract class FitTrackDatabase : RoomDatabase() {
             // below is named `dao` so the 20 existing call sites below stay
             // unchanged. The safety net in `getInstance` calls this on every
             // launch, repairing installs that previously got a partial seed.
-            val existingNames = realDao.getAllNames().toMutableSet()
+            // Only built-in rows count: a user routine named like a built-in
+            // one must not stop the built-in from being (re)seeded.
+            val existingNames = realDao.getPreBuiltNames().toMutableSet()
             var skipLast = false
             suspend fun shimInsertRoutine(routine: Routine): Long {
                 if (routine.name in existingNames) {

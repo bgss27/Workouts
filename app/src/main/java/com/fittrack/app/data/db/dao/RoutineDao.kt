@@ -19,9 +19,21 @@ interface RoutineDao {
     @Query("SELECT COUNT(*) FROM routines")
     suspend fun getCount(): Int
 
-    /** Names of all routines, used by seedRoutines to skip duplicates. */
+    /** Names of every routine, built-in and the user's own. */
     @Query("SELECT name FROM routines")
     suspend fun getAllNames(): List<String>
+
+    /**
+     * Names of the built-in routines only. The seed uses this to skip what it
+     * already inserted, so a user routine (or a copy) that happens to share a
+     * built-in name can never stand in for, or block, the built-in one.
+     */
+    @Query("SELECT name FROM routines WHERE isPreBuilt = 1")
+    suspend fun getPreBuiltNames(): List<String>
+
+    @Transaction
+    @Query("SELECT * FROM routines WHERE id = :id")
+    suspend fun getRoutineOnce(id: Long): RoutineWithExercises?
 
     @Transaction
     @Query("SELECT * FROM routines WHERE isPreBuilt = 1 ORDER BY name ASC")
@@ -51,6 +63,46 @@ interface RoutineDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertRoutineExercises(exercises: List<RoutineExercise>)
+
+    /** Rename / re-describe one of the user's own routines. Built-in rows are never matched. */
+    @Query(
+        "UPDATE routines SET name = :name, description = :description, targetMuscleGroups = :targetMuscleGroups " +
+            "WHERE id = :routineId AND isPreBuilt = 0"
+    )
+    suspend fun updateUserRoutine(routineId: Long, name: String, description: String, targetMuscleGroups: String): Int
+
+    @Query("DELETE FROM routine_exercises WHERE routineId = :routineId")
+    suspend fun deleteExercisesOf(routineId: Long)
+
+    /** Insert a user routine with its exercises in one go; returns the new id. */
+    @Transaction
+    suspend fun insertUserRoutine(routine: Routine, exercises: List<RoutineExercise>): Long {
+        val id = insertRoutine(routine.copy(id = 0, isPreBuilt = false))
+        insertRoutineExercises(exercises.map { it.copy(id = 0, routineId = id) })
+        return id
+    }
+
+    /**
+     * Replace the name, description and exercise list of a user routine.
+     * Returns false (and changes nothing) when [routineId] is a built-in row.
+     */
+    @Transaction
+    suspend fun replaceUserRoutine(
+        routineId: Long,
+        name: String,
+        description: String,
+        targetMuscleGroups: String,
+        exercises: List<RoutineExercise>,
+    ): Boolean {
+        if (updateUserRoutine(routineId, name, description, targetMuscleGroups) == 0) return false
+        deleteExercisesOf(routineId)
+        insertRoutineExercises(exercises.map { it.copy(id = 0, routineId = routineId) })
+        return true
+    }
+
+    /** Only the user's own routines can be deleted; plan entries and exercises cascade. */
+    @Query("DELETE FROM routines WHERE id = :routineId AND isPreBuilt = 0")
+    suspend fun deleteUserRoutine(routineId: Long): Int
 
     @Query("UPDATE routines SET folder = :folder WHERE id = :routineId")
     suspend fun updateFolder(routineId: Long, folder: String?)

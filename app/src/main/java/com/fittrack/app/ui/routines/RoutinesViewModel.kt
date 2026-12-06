@@ -25,6 +25,11 @@ class RoutinesViewModel(
         .map { list -> list.mapNotNull { it.routine.folder }.distinct().sorted() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /** The user's own routines, newest first. Always live, never filtered. */
+    val myRoutines: StateFlow<List<RoutineWithExercises>> = routineSuggestionEngine.getAllRoutines()
+        .map { list -> list.filter { !it.routine.isPreBuilt }.sortedByDescending { it.routine.id } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private val _selectedMuscleGroup = MutableStateFlow<MuscleGroup?>(null)
     val selectedMuscleGroup: StateFlow<MuscleGroup?> = _selectedMuscleGroup
 
@@ -122,6 +127,23 @@ class RoutinesViewModel(
         viewModelScope.launch {
             routineRepository.renameFolder(oldName, newName)
             refreshRoutines()
+        }
+    }
+
+    /** Copy any routine into My routines as "<name> copy". */
+    fun duplicate(routineId: Long) {
+        viewModelScope.launch {
+            if (routineRepository.duplicate(routineId) != null) {
+                refreshRoutines()
+                _addedToast.emit(RoutineNotice.SAVED)
+            }
+        }
+    }
+
+    /** Delete one of the user's own routines, then run [onDeleted]. */
+    fun deleteRoutine(routineId: Long, onDeleted: () -> Unit) {
+        viewModelScope.launch {
+            if (routineRepository.deleteUserRoutine(routineId)) onDeleted()
         }
     }
 

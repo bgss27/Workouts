@@ -13,6 +13,9 @@ interface ProgressPhotoDao {
     @Query("SELECT * FROM progress_photos ORDER BY takenAt DESC, id DESC")
     fun getAll(): Flow<List<ProgressPhoto>>
 
+    @Query("SELECT * FROM progress_photos")
+    suspend fun getAllOnce(): List<ProgressPhoto>
+
     @Query("SELECT * FROM progress_photos WHERE id = :id")
     suspend fun getById(id: Long): ProgressPhoto?
 

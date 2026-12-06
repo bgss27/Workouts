@@ -505,6 +505,14 @@ struct ActiveWorkoutView: View {
                     summary: summary,
                     prs: celebrationPRs,
                     displayUnit: weightUnit,
+                    routineNameSuggestion: workout.map(RoutineBuilder.defaultName(for:)) ?? "",
+                    // Only for sessions that did not come from a routine.
+                    onSaveAsRoutine: routine == nil ? { name in
+                        guard let workout else { return false }
+                        return RoutineBuilder.save(
+                            name: name, description: "", items: RoutineBuilder.items(from: workout), context: modelContext
+                        ) != nil
+                    } : nil,
                     onDismiss: {
                         finishedSummary = nil
                         dismiss()

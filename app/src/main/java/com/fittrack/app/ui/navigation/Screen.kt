@@ -46,6 +46,11 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector?
     data object RoutineDetail : Screen("routine_detail/{routineId}", "Routine Detail") {
         fun createRoute(routineId: Long): String = "routine_detail/$routineId"
     }
+    data object RoutineEditor : Screen("routine_editor?routineId={routineId}", "Routine") {
+        /** Null opens a blank "New routine"; an id edits that user routine. */
+        fun createRoute(routineId: Long? = null): String =
+            "routine_editor?routineId=${routineId ?: -1L}"
+    }
     data object Suggestions : Screen("suggestions", "Tips")
     data object LogPastWorkout : Screen("log_past_workout?dateMillis={dateMillis}", "Log Past Workout") {
         /**

@@ -23,6 +23,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fittrack.app.billing.ProManager
 import com.fittrack.app.data.AppRefresh
+import com.fittrack.app.data.WorkoutDraftStore
+import com.fittrack.app.data.backup.BackupException
+import com.fittrack.app.data.backup.BackupManager
+import com.fittrack.app.data.backup.RestorePreview
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import com.fittrack.app.data.ThemePrefs
 import com.fittrack.app.data.importer.CsvImportException
 import com.fittrack.app.data.importer.ImportPlan
@@ -139,6 +146,74 @@ fun SettingsScreen(
             }
         }
     }
+    // Backup and restore to a file. Both wait while a workout is open: its
+    // unsaved sets live outside the database.
+    var workoutInProgress by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        workoutInProgress = withContext(Dispatchers.IO) {
+            val draft = WorkoutDraftStore(context).load()
+            val active = appModule.workoutRepository.getActiveWorkout()
+            draft != null && active != null && active.id == draft.workoutId
+        }
+    }
+    var backupBusy by remember { mutableStateOf(false) }
+    val backupSaveLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            backupBusy = true
+            val ok = runCatching { appModule.backupManager.writeBackup(uri) }.isSuccess
+            backupBusy = false
+            snackbarHostState.showSnackbar(
+                if (ok) "Backup saved" else "Backup failed. Nothing was saved.",
+                duration = SnackbarDuration.Short,
+            )
+        }
+    }
+    var restorePreview by remember { mutableStateOf<RestorePreview?>(null) }
+    var restoreBusy by remember { mutableStateOf(false) }
+    var restoreRefusal by remember { mutableStateOf<String?>(null) }
+    val restorePickLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            runCatching { appModule.backupManager.inspect(uri) }
+                .onSuccess { restorePreview = it }
+                .onFailure { restoreRefusal = (it as? BackupException)?.message ?: "The file could not be read." }
+        }
+    }
+    restorePreview?.let { preview ->
+        RestoreConfirmDialog(
+            preview = preview,
+            busy = restoreBusy,
+            onDismiss = { if (!restoreBusy) restorePreview = null },
+            onRestore = {
+                restoreBusy = true
+                scope.launch {
+                    val staged = runCatching { appModule.backupManager.stage(preview) }.isSuccess
+                    val activity = context.findActivity()
+                    if (staged && activity != null) {
+                        // The swap happens at the next start, before the database opens.
+                        appModule.backupManager.restart(activity)
+                    } else {
+                        restoreBusy = false
+                        restorePreview = null
+                        restoreRefusal = "Your data was left as it was."
+                    }
+                }
+            },
+        )
+    }
+    restoreRefusal?.let { message ->
+        MessageDialog(
+            title = if (message == "Your data was left as it was.") "Restore failed" else "Can't restore this file",
+            message = message,
+            onDismiss = { restoreRefusal = null },
+        )
+    }
+
     importPlan?.let { plan ->
         ImportPreviewDialog(
             plan = plan,
@@ -494,6 +569,35 @@ fun SettingsScreen(
             // Data
             item {
                 SettingsGroup(label = "Data") {
+                    ListRow(
+                        title = "Back up to a file",
+                        subtitle = if (workoutInProgress) "Finish or discard your workout first"
+                        else "Everything in the app, saved as one file you keep. Progress photos are not included.",
+                        icon = Icons.Default.Save,
+                        trailing = {
+                            SmallTonalButton(
+                                text = "Back up",
+                                enabled = !workoutInProgress && !backupBusy,
+                                onClick = { backupSaveLauncher.launch(BackupManager.suggestedFileName()) },
+                            )
+                        },
+                    )
+                    RowDivider()
+                    ListRow(
+                        title = "Restore from a file",
+                        subtitle = if (workoutInProgress) "Finish or discard your workout first"
+                        else "Replaces what is in the app with a backup.",
+                        icon = Icons.Default.Restore,
+                        trailing = {
+                            SmallTonalButton(
+                                text = "Restore",
+                                enabled = !workoutInProgress && !backupBusy,
+                                // Any type: a saved backup may come back as a generic file.
+                                onClick = { restorePickLauncher.launch(arrayOf("*/*")) },
+                            )
+                        },
+                    )
+                    RowDivider()
                     CsvExportRow(
                         isPro = isPro,
                         onUpgrade = onNavigateToUpgrade,
@@ -829,4 +933,14 @@ private fun HealthConnectRow(
             }
         },
     )
+}
+
+/** The activity hosting this composition, for actions that need one (restart after a restore). */
+private fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
 }

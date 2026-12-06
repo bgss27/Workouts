@@ -8,6 +8,11 @@ struct PostWorkoutCelebration: View {
     let summary: WorkoutShareSummary
     let prs: [PRResult]
     let displayUnit: String  // "kg" or "lbs"
+    /// Name to offer when saving this workout as a routine.
+    var routineNameSuggestion = ""
+    /// Saves the workout as a routine under the given name and reports
+    /// whether it worked. nil when the workout came from a routine already.
+    var onSaveAsRoutine: ((String) -> Bool)? = nil
     let onDismiss: () -> Void
 
     @State private var trophyScale: CGFloat = 0.6
@@ -15,6 +20,9 @@ struct PostWorkoutCelebration: View {
     /// 0 → 1 as the three stats count up.
     @State private var countProgress: Double = 0
     @State private var shareImage: UIImage?
+    @State private var routineName = ""
+    @State private var showNamePrompt = false
+    @State private var savedAsRoutine = false
 
     private var hasPRs: Bool { !prs.isEmpty }
 
@@ -80,6 +88,23 @@ struct PostWorkoutCelebration: View {
                     }
                 }
                 .padding(.top, 4)
+
+                if onSaveAsRoutine != nil {
+                    if savedAsRoutine {
+                        Label("Saved to My routines", systemImage: "checkmark.circle.fill")
+                            .font(.fitSupportingStrong)
+                            .foregroundStyle(Color.fitTrackSuccess)
+                    } else {
+                        Button {
+                            routineName = routineNameSuggestion
+                            showNamePrompt = true
+                        } label: {
+                            Label("Save as routine", systemImage: "list.bullet.rectangle")
+                                .font(.fitSupportingStrong)
+                        }
+                        .tint(Color.fitPrimary)
+                    }
+                }
             }
             .padding(24)
             .frame(maxWidth: 360)
@@ -97,6 +122,9 @@ struct PostWorkoutCelebration: View {
             withAnimation(FitMotion.snappy) { cardScale = 1.0 }
             withAnimation(FitMotion.bouncy?.delay(0.1)) { trophyScale = 1.0 }
             withAnimation(FitMotion.count?.delay(0.15)) { countProgress = 1 }
+        }
+        .saveAsRoutinePrompt(isPresented: $showNamePrompt, name: $routineName) { name in
+            withAnimation(FitMotion.fade) { savedAsRoutine = onSaveAsRoutine?(name) ?? false }
         }
         .sheet(isPresented: Binding(get: { shareImage != nil }, set: { if !$0 { shareImage = nil } })) {
             if let shareImage {

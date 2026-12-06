@@ -42,7 +42,9 @@ import com.fittrack.app.ui.components.ScreenGutter
 import com.fittrack.app.ui.components.SmallTonalButton
 import com.fittrack.app.ui.components.TagChip
 import com.fittrack.app.ui.components.Tile
+import com.fittrack.app.ui.components.SmallPrimaryButton
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import com.fittrack.app.ui.theme.FitTrackTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
@@ -50,6 +52,7 @@ import com.fittrack.app.ui.theme.FitTrackTheme
 fun RoutineListScreen(
     appModule: AppModule,
     onRoutineClick: (Long) -> Unit,
+    onNewRoutine: () -> Unit,
     onBack: () -> Unit
 ) {
     val viewModel: RoutinesViewModel = viewModel(
@@ -69,8 +72,21 @@ fun RoutineListScreen(
 
     val selectedMuscleGroup by viewModel.selectedMuscleGroup.collectAsState()
     val selectedDays by viewModel.selectedDaysPerWeek.collectAsState()
-    val routines by viewModel.filteredRoutines.collectAsState()
+    // The filters below apply to the built-in library only; the user's own
+    // routines have their own section at the top.
+    val allFiltered by viewModel.filteredRoutines.collectAsState()
+    val routines = allFiltered.filter { it.routine.isPreBuilt }
+    val myRoutines by viewModel.myRoutines.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    // "Saved to My routines" handed over by the routine editor.
+    val notice by RoutineNotice.pending.collectAsState()
+    LaunchedEffect(notice) {
+        val message = notice ?: return@LaunchedEffect
+        RoutineNotice.consume()
+        scope.launch { snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Short) }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.addedToast.collectLatest { message ->
@@ -90,6 +106,55 @@ fun RoutineListScreen(
                 .padding(padding),
             contentPadding = PaddingValues(bottom = 16.dp)
         ) {
+            // The user's own routines, always first.
+            item(key = "my-header") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = ScreenGutter, end = ScreenGutter, top = 8.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "My routines",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SmallPrimaryButton(
+                        text = "New routine",
+                        icon = Icons.Default.Add,
+                        onClick = onNewRoutine,
+                    )
+                }
+            }
+            if (myRoutines.isEmpty()) {
+                item(key = "my-empty") {
+                    Text(
+                        text = "Build your own, or save a finished workout as a routine.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = ScreenGutter, vertical = 6.dp),
+                    )
+                }
+            } else {
+                items(myRoutines, key = { "my${it.routine.id}" }) { rwe ->
+                    StandaloneRoutineCard(
+                        routineWithExercises = rwe,
+                        onClick = { onRoutineClick(rwe.routine.id) },
+                        onLongClick = { moveTarget = rwe },
+                        onAddToPlan = { viewModel.addStandaloneRoutineToPlan(rwe.routine.id, rwe.routine.name) },
+                        showFolder = true,
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            }
+            item(key = "library-header") {
+                Text(
+                    text = "Built-in routines",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = ScreenGutter, end = ScreenGutter, top = 20.dp, bottom = 2.dp),
+                )
+            }
+
             // Days per week filter
             item {
                 Column {
@@ -310,10 +375,13 @@ private fun StandaloneRoutineCard(
     onLongClick: () -> Unit,
     onAddToPlan: () -> Unit,
     indent: Boolean = false,
+    /** My routines are not grouped by folder; the row names its folder instead. */
+    showFolder: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val routine = routineWithExercises.routine
     Tile(
-        modifier = Modifier.padding(
+        modifier = modifier.padding(
             start = if (indent) ScreenGutter + 16.dp else ScreenGutter,
             end = ScreenGutter, top = 6.dp, bottom = 6.dp,
         ),
@@ -342,7 +410,8 @@ private fun StandaloneRoutineCard(
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
-                    TagChip(routine.difficulty.replaceFirstChar { it.uppercase() })
+                    // Every user routine is "intermediate"; the tag would say nothing.
+                    if (routine.isPreBuilt) TagChip(routine.difficulty.replaceFirstChar { it.uppercase() })
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
@@ -352,8 +421,10 @@ private fun StandaloneRoutineCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
+            val exerciseCount = routineWithExercises.exercises.size
             Text(
-                text = "${routineWithExercises.exercises.size} exercises",
+                text = (if (exerciseCount == 1) "1 exercise" else "$exerciseCount exercises") +
+                    if (showFolder && !routine.folder.isNullOrBlank()) " · ${routine.folder}" else "",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary
             )

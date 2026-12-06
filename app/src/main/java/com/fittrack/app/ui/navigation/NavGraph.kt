@@ -37,6 +37,8 @@ import com.fittrack.app.ui.paywall.UpgradeScreen
 import com.fittrack.app.ui.settings.SettingsScreen
 import com.fittrack.app.ui.progress.ProgressScreen
 import com.fittrack.app.ui.routines.RoutineDetailScreen
+import com.fittrack.app.ui.routines.RoutineEditorScreen
+import com.fittrack.app.ui.routines.RoutineNotice
 import com.fittrack.app.ui.routines.RoutineListScreen
 import com.fittrack.app.ui.suggestions.SuggestionsScreen
 import com.fittrack.app.ui.workout.ActiveWorkoutScreen
@@ -194,6 +196,9 @@ fun NavGraph(
             WorkoutDetailScreen(
                 appModule = appModule,
                 workoutId = workoutId,
+                onRepeat = { exerciseIds ->
+                    navController.navigate(Screen.ActiveWorkout.createRouteWithExercises(exerciseIds))
+                },
                 onBack = { navController.popBackStack() }
             )
         }
@@ -212,7 +217,26 @@ fun NavGraph(
             RoutineListScreen(
                 appModule = appModule,
                 onRoutineClick = { navController.navigate(Screen.RoutineDetail.createRoute(it)) },
+                onNewRoutine = { navController.navigate(Screen.RoutineEditor.createRoute()) },
                 onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.RoutineEditor.route,
+            arguments = listOf(navArgument("routineId") { type = NavType.LongType; defaultValue = -1L })
+        ) { backStackEntry ->
+            val routineId = backStackEntry.arguments?.getLong("routineId") ?: -1L
+            val isNew = routineId == -1L
+            RoutineEditorScreen(
+                appModule = appModule,
+                routineId = if (isNew) null else routineId,
+                onSaved = {
+                    // A new routine lands back on the list, which confirms it.
+                    if (isNew) RoutineNotice.post(RoutineNotice.SAVED)
+                    navController.popBackStack()
+                },
+                onClose = { navController.popBackStack() },
             )
         }
 
@@ -227,6 +251,7 @@ fun NavGraph(
                 onStartRoutine = {
                     navController.navigate(Screen.ActiveWorkout.createRoute(routineId))
                 },
+                onEdit = { navController.navigate(Screen.RoutineEditor.createRoute(routineId)) },
                 onBack = { navController.popBackStack() }
             )
         }

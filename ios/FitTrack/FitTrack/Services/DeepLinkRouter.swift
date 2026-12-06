@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 /// One place that turns "open the app and do X" into navigation, whether it
 /// came from a `fittrack://` link (widgets), an App Intent (Siri, Shortcuts)
@@ -16,9 +17,23 @@ final class DeepLinkRouter: ObservableObject {
         case tab(Int)
         /// Open the feature guide (from the What's new card).
         case guide
+        /// Start a new workout with `repeatExercises` (Repeat on a past workout).
+        case repeatWorkout
     }
 
     @Published var pending: Action?
+
+    /// What `.repeatWorkout` starts with, in order. Kept beside the action
+    /// because model objects are not Equatable payloads.
+    var repeatExercises: [Exercise] = []
+
+    /// Home owns the workout screen, so a repeat started anywhere is handed
+    /// to it like a deep link.
+    func repeatWorkout(with exercises: [Exercise]) {
+        guard !exercises.isEmpty else { return }
+        repeatExercises = exercises
+        pending = .repeatWorkout
+    }
 
     /// True while the active workout screen is showing, so a second "start"
     /// or "resume" doesn't stack another copy of it.

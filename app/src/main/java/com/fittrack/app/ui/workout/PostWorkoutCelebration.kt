@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Share
 import com.fittrack.app.share.ShareSummary
 import com.fittrack.app.ui.components.PrimaryButton
@@ -54,6 +55,10 @@ fun PostWorkoutCelebration(
     displayUnit: String,
     onShare: () -> Unit,
     onDismiss: () -> Unit,
+    /** Non-null offers "Save as routine" (the workout did not start from a routine). */
+    onSaveAsRoutine: (() -> Unit)? = null,
+    /** The workout has just been saved as a routine: show that instead of the button. */
+    savedAsRoutine: Boolean = false,
 ) {
     val haptics = rememberFitHaptics()
     val reduceMotion = rememberReduceMotion()
@@ -189,6 +194,21 @@ fun PostWorkoutCelebration(
                     Spacer(modifier = Modifier.height(16.dp))
                     if (summary != null) {
                         TonalButton(text = "Share", icon = Icons.Default.Share, onClick = onShare)
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
+                    if (savedAsRoutine) {
+                        Text(
+                            text = "Saved to My routines",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                    } else if (onSaveAsRoutine != null) {
+                        TonalButton(
+                            text = "Save as routine",
+                            icon = Icons.Default.BookmarkAdd,
+                            onClick = onSaveAsRoutine,
+                        )
                         Spacer(modifier = Modifier.height(10.dp))
                     }
                     PrimaryButton(text = "Continue", onClick = onDismiss)

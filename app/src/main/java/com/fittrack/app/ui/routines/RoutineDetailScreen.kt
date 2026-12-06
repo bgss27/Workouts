@@ -26,7 +26,12 @@ import com.fittrack.app.ui.components.PrimaryButton
 import com.fittrack.app.ui.components.ScreenGutter
 import com.fittrack.app.ui.components.TagChip
 import com.fittrack.app.ui.components.TonalButton
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,6 +39,7 @@ fun RoutineDetailScreen(
     appModule: AppModule,
     routineId: Long,
     onStartRoutine: () -> Unit,
+    onEdit: () -> Unit,
     onBack: () -> Unit
 ) {
     val viewModel: RoutinesViewModel = viewModel(
@@ -57,16 +63,71 @@ fun RoutineDetailScreen(
     val routineDetail by viewModel.routineDetail.collectAsState()
     val exerciseMap by viewModel.exerciseMap.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var menuOpen by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.addedToast.collectLatest { message ->
             snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Short)
         }
     }
+    // "Saved to My routines" handed over by the routine editor.
+    val notice by RoutineNotice.pending.collectAsState()
+    LaunchedEffect(notice) {
+        val message = notice ?: return@LaunchedEffect
+        RoutineNotice.consume()
+        scope.launch { snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Short) }
+    }
 
     Scaffold(
         topBar = {
-            DetailHeader(title = routineDetail?.routine?.name ?: "Routine", onBack = onBack)
+            DetailHeader(
+                title = routineDetail?.routine?.name ?: "Routine",
+                onBack = onBack,
+                actions = {
+                    val routine = routineDetail?.routine
+                    if (routine != null) {
+                        Box {
+                            IconButton(onClick = { menuOpen = true }) {
+                                Icon(
+                                    Icons.Default.MoreVert,
+                                    contentDescription = "Routine options",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                // Built-in routines are read-only: they can only be copied.
+                                if (!routine.isPreBuilt) {
+                                    DropdownMenuItem(
+                                        text = { Text("Edit") },
+                                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                        onClick = { menuOpen = false; onEdit() },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text("Duplicate") },
+                                    leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
+                                    onClick = { menuOpen = false; viewModel.duplicate(routine.id) },
+                                )
+                                if (!routine.isPreBuilt) {
+                                    DropdownMenuItem(
+                                        text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                                        leadingIcon = {
+                                            Icon(
+                                                Icons.Default.Delete,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.error,
+                                            )
+                                        },
+                                        onClick = { menuOpen = false; confirmDelete = true },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+            )
         },
         // Docked bar: the one primary action, never over the list.
         bottomBar = {
@@ -109,7 +170,9 @@ fun RoutineDetailScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TagChip(detail.routine.difficulty.replaceFirstChar { it.uppercase() })
+                                if (detail.routine.isPreBuilt) {
+                                    TagChip(detail.routine.difficulty.replaceFirstChar { it.uppercase() })
+                                }
                                 TagChip("${detail.exercises.size} exercises")
                                 if (detail.routine.daysPerWeek > 0) {
                                     TagChip("${detail.routine.daysPerWeek}x/week")
@@ -204,6 +267,25 @@ fun RoutineDetailScreen(
                 }
             }
         }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete routine?") },
+            text = { Text("It is also removed from My Plan. Your workout history is not affected.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    viewModel.deleteRoutine(routineId, onDeleted = onBack)
+                }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+            },
+        )
     }
 
     restPickerFor?.let { re ->

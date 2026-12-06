@@ -4,7 +4,11 @@ import SwiftData
 struct RoutineDetailView: View {
     let routine: Routine
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     @AppStorage(RestTimerNotifier.defaultRestKey) private var defaultRestSeconds = 90
+    @State private var showEditor = false
+    @State private var showDelete = false
+    @State private var copied = false
 
     var body: some View {
         List {
@@ -66,9 +70,39 @@ struct RoutineDetailView: View {
         .background(Color.fitBackground)
         .navigationTitle(routine.name)
         .toolbar {
-            NavigationLink(destination: ActiveWorkoutView(routine: routine)) {
-                Label("Start", systemImage: "play.fill")
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Menu {
+                    if !routine.isPreBuilt {
+                        Button { showEditor = true } label: { Label("Edit", systemImage: "pencil") }
+                    }
+                    Button {
+                        copied = RoutineBuilder.duplicate(routine, context: modelContext) != nil
+                    } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+                    if !routine.isPreBuilt {
+                        Button(role: .destructive) { showDelete = true } label: { Label("Delete", systemImage: "trash") }
+                    }
+                } label: {
+                    Label("More", systemImage: "ellipsis.circle")
+                }
+                NavigationLink(destination: ActiveWorkoutView(routine: routine)) {
+                    Label("Start", systemImage: "play.fill")
+                }
             }
+        }
+        .sheet(isPresented: $showEditor) { RoutineEditorView(routine: routine) }
+        .alert("Delete routine?", isPresented: $showDelete) {
+            Button("Delete", role: .destructive) {
+                dismiss()
+                RoutineBuilder.delete(routine, context: modelContext)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It is also removed from My Plan. Your workout history is not affected.")
+        }
+        .alert("Saved to My routines", isPresented: $copied) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("\"\(routine.name) copy\" can be edited from the Routines list.")
         }
     }
 
