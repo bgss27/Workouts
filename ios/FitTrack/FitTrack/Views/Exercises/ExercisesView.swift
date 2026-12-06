@@ -189,7 +189,7 @@ struct ExerciseRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button { withAnimation { expanded.toggle() } } label: {
+            Button { withAnimation(FitMotion.snappy) { expanded.toggle() } } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(exercise.name)

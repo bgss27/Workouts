@@ -1,6 +1,16 @@
 package com.fittrack.app.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.IntOffset
+import androidx.navigation.NavBackStackEntry
+import com.fittrack.app.ui.theme.FitMotion
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -39,7 +49,34 @@ fun NavGraph(
     appModule: AppModule,
     proManager: ProManager
 ) {
-    NavHost(navController = navController, startDestination = Screen.Home.route) {
+    // Between two tabs: a quick fade-through. Everything else is a push or a
+    // pop: the new screen slides in from the trailing edge over the old one,
+    // which eases back a little and fades; back reverses it. System back,
+    // including the predictive back gesture, drives the pop pair.
+    val tabRoutes = remember { Screen.bottomNavItems.map { it.route }.toSet() }
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenTabs(): Boolean =
+        initialState.destination.route in tabRoutes && targetState.destination.route in tabRoutes
+    val slide = FitMotion.snappy(IntOffset.VisibilityThreshold)
+    NavHost(
+        navController = navController,
+        startDestination = Screen.Home.route,
+        enterTransition = {
+            if (betweenTabs()) fadeIn(FitMotion.fadeThroughIn())
+            else slideInHorizontally(slide) { it } + fadeIn(FitMotion.fade())
+        },
+        exitTransition = {
+            if (betweenTabs()) fadeOut(FitMotion.fadeThroughOut())
+            else slideOutHorizontally(slide) { -it / 4 } + fadeOut(FitMotion.fade())
+        },
+        popEnterTransition = {
+            if (betweenTabs()) fadeIn(FitMotion.fadeThroughIn())
+            else slideInHorizontally(slide) { -it / 4 } + fadeIn(FitMotion.fade())
+        },
+        popExitTransition = {
+            if (betweenTabs()) fadeOut(FitMotion.fadeThroughOut())
+            else slideOutHorizontally(slide) { it } + fadeOut(FitMotion.fade())
+        },
+    ) {
         composable(Screen.Home.route) {
             HomeScreen(
                 appModule = appModule,

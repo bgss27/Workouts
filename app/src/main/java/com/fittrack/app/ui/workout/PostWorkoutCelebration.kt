@@ -1,8 +1,7 @@
 package com.fittrack.app.ui.workout
 
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -24,8 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.toArgb
+import com.fittrack.app.ui.components.rememberCountUp
+import com.fittrack.app.ui.theme.FitMotion
+import com.fittrack.app.ui.theme.Sky
+import com.fittrack.app.ui.theme.Volt
+import com.fittrack.app.ui.theme.rememberFitHaptics
+import com.fittrack.app.ui.theme.rememberReduceMotion
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,7 +37,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.fittrack.app.data.WeightUnits
 import com.fittrack.app.domain.analysis.PRResult
-import kotlinx.coroutines.delay
 import nl.dionsegijn.konfetti.compose.KonfettiView
 import nl.dionsegijn.konfetti.core.Party
 import nl.dionsegijn.konfetti.core.Position
@@ -52,14 +55,11 @@ fun PostWorkoutCelebration(
     onShare: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberFitHaptics()
+    val reduceMotion = rememberReduceMotion()
 
-    LaunchedEffect(Unit) {
-        // Two quick LongPress pulses give a more "celebration-y" feel than one.
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        delay(120)
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-    }
+    // One success buzz as the wrap-up appears.
+    LaunchedEffect(Unit) { haptics.success() }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -69,36 +69,38 @@ fun PostWorkoutCelebration(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            // Confetti layer
-            val party = remember {
-                Party(
-                    speed = 0f,
-                    maxSpeed = 30f,
-                    damping = 0.9f,
-                    spread = 360,
-                    colors = listOf(
-                        0xFFFCE18A.toInt(),
-                        0xFFFF726D.toInt(),
-                        0xFFF4306D.toInt(),
-                        0xFFB48DEF.toInt(),
-                    ),
-                    position = Position.Relative(0.5, 0.3),
-                    emitter = Emitter(duration = 250, TimeUnit.MILLISECONDS).max(120),
+            // Confetti layer, in the brand colours only. Left out when the
+            // system "Remove animations" setting is on.
+            if (!reduceMotion) {
+                val party = remember {
+                    Party(
+                        speed = 0f,
+                        maxSpeed = 30f,
+                        damping = 0.9f,
+                        spread = 360,
+                        colors = listOf(Volt.toArgb(), Color.White.toArgb(), Sky.toArgb()),
+                        position = Position.Relative(0.5, 0.3),
+                        emitter = Emitter(duration = 250, TimeUnit.MILLISECONDS).max(120),
+                    )
+                }
+                KonfettiView(
+                    modifier = Modifier.fillMaxSize(),
+                    parties = listOf(party),
                 )
             }
-            KonfettiView(
-                modifier = Modifier.fillMaxSize(),
-                parties = listOf(party),
-            )
 
-            // Pulse-on-entry scale animation for the card itself.
+            // The card settles into place; the seal or trophy on it bounces once.
             var entered by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { entered = true }
             val scale by animateFloatAsState(
-                targetValue = if (entered) 1f else 0.85f,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                targetValue = if (entered) 1f else 0.92f,
+                animationSpec = FitMotion.snappy(),
                 label = "celebrationCardScale",
             )
+            val iconScale = remember { Animatable(if (reduceMotion) 1f else 0.6f) }
+            LaunchedEffect(Unit) { iconScale.animateTo(1f, FitMotion.bouncy()) }
+            // The three stats count up from zero.
+            val count = rememberCountUp()
 
             Surface(
                 modifier = Modifier
@@ -122,7 +124,9 @@ fun PostWorkoutCelebration(
                         imageVector = if (prs.isNotEmpty()) Icons.Default.EmojiEvents else Icons.Default.CheckCircle,
                         contentDescription = null,
                         tint = if (prs.isNotEmpty()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(72.dp),
+                        modifier = Modifier
+                            .size(72.dp)
+                            .scale(iconScale.value),
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
@@ -141,12 +145,22 @@ fun PostWorkoutCelebration(
                         // the unit joins its label so three columns fit.
                         val volumeNumber = summary.volumeText.substringBeforeLast(' ')
                         val volumeUnit = summary.volumeText.substringAfterLast(' ', "")
+                        val volumeLabel =
+                            if (volumeUnit.isEmpty() || volumeUnit == volumeNumber) "volume" else "volume ($volumeUnit)"
+                        val finalStats = listOf(
+                            Stat("${summary.durationMinutes}", "min"),
+                            Stat("${summary.setCount}", "sets"),
+                            Stat(volumeNumber, volumeLabel),
+                        )
                         StatRow(
-                            stats = listOf(
-                                Stat("${summary.durationMinutes}", "min"),
-                                Stat("${summary.setCount}", "sets"),
-                                Stat(volumeNumber, if (volumeUnit.isEmpty() || volumeUnit == volumeNumber) "volume" else "volume ($volumeUnit)"),
+                            stats = if (count >= 1f) finalStats else listOf(
+                                Stat(countedUp("${summary.durationMinutes}", count), "min"),
+                                Stat(countedUp("${summary.setCount}", count), "sets"),
+                                Stat(countedUp(volumeNumber, count), volumeLabel),
                             ),
+                            // Counting, not rolling; sized for the final values.
+                            rolling = false,
+                            measureAs = finalStats,
                         )
                         if (summary.streakWeeks > 0) {
                             Spacer(modifier = Modifier.height(12.dp))
@@ -231,5 +245,20 @@ private fun PrRow(pr: PRResult, displayUnit: String) {
     }
 }
 
-@Suppress("unused")
-private val Transparent = Color.Transparent
+/**
+ * [text] part-way through counting up: its leading number scaled by
+ * [fraction], with the same number of decimals and any suffix kept
+ * ("4.2k" at one half reads "2.1k"). Text with no leading number is returned
+ * unchanged.
+ */
+private fun countedUp(text: String, fraction: Float): String {
+    val match = LEADING_NUMBER.find(text) ?: return text
+    val number = match.value
+    val target = number.replace(',', '.').toDoubleOrNull() ?: return text
+    val separator = number.firstOrNull { it == '.' || it == ',' }
+    val decimals = if (separator == null) 0 else number.length - number.indexOf(separator) - 1
+    val shown = "%.${decimals}f".format(java.util.Locale.ROOT, target * fraction)
+    return (if (separator == null) shown else shown.replace('.', separator)) + text.substring(number.length)
+}
+
+private val LEADING_NUMBER = Regex("^\\d+(?:[.,]\\d+)?")

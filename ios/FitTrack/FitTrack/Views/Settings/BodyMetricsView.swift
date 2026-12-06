@@ -12,6 +12,8 @@ struct BodyMetricsView: View {
     @Query(sort: \BodyMetric.recordedAt, order: .reverse) private var metrics: [BodyMetric]
 
     @State private var selectedType: BodyMetricType = .weight
+    /// Scrubbed point of the trend chart.
+    @State private var chartSelection: Int?
     @State private var editing: BodyMetric?
     @State private var showAdd = false
 
@@ -71,6 +73,7 @@ struct BodyMetricsView: View {
                         ForEach(BodyMetricType.allCases) { type in
                             PillChip(label: type.displayName, selected: selectedType == type) {
                                 selectedType = type
+                                chartSelection = nil
                             }
                         }
                     }
@@ -138,22 +141,21 @@ struct BodyMetricsView: View {
                     Spacer()
                     if let latest, let first, points.count > 1 {
                         let delta = latest - first
-                        Text((delta >= 0 ? "+" : "") + format(delta, selectedType))
-                            .font(.fitSetHint)
-                            .monospacedDigit()
-                            .foregroundStyle(delta == 0 ? Color.fitOnSurfaceVariant : (delta < 0 ? Color.fitTrackSuccess : Color.fitTertiary))
+                        // Down is the good direction for a body measurement.
+                        ChangeChip(
+                            text: (delta >= 0 ? "+" : "−") + format(abs(delta), selectedType),
+                            tone: delta == 0 ? .neutral : (delta < 0 ? .good : .bad)
+                        )
                     }
                 }
                 if points.count >= 2 {
-                    Chart(points, id: \.0) { date, value in
-                        LineMark(x: .value("Date", date), y: .value(selectedType.displayName, value))
-                            .foregroundStyle(Color.fitPrimary)
-                            .interpolationMethod(.monotone)
-                        PointMark(x: .value("Date", date), y: .value(selectedType.displayName, value))
-                            .foregroundStyle(Color.fitPrimary)
-                    }
-                    .chartYScale(domain: .automatic(includesZero: false))
-                    .frame(height: 160)
+                    TrendChart(
+                        points: points.map { TrendPoint(date: $0.0, value: $0.1) },
+                        tint: .fitPrimary,
+                        height: 160,
+                        selection: $chartSelection
+                    ) { "\(format($0, selectedType)) \(unitLabel(selectedType))" }
+                    .id(selectedType)
                 } else {
                     Text("Log two or more check-ins to see a trend.")
                         .font(.fitSupporting)

@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.fittrack.app.ui.theme.Numeric
+import com.fittrack.app.ui.theme.rememberFitHaptics
 
 // ---------------------------------------------------------------------------
 // FitTrack design system
@@ -265,15 +266,21 @@ fun StatValue(
     align: Alignment.Horizontal = Alignment.Start,
     valueStyle: TextStyle = Numeric.stat,
     labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    /** Digits roll when the value changes. Off for a value that is itself being counted up. */
+    rolling: Boolean = true,
 ) {
     Column(modifier = modifier, horizontalAlignment = align) {
-        Text(
-            text = value,
-            style = valueStyle,
-            color = valueColor,
-            maxLines = 1,
-            softWrap = false,
-        )
+        if (rolling) {
+            RollingDigits(text = value, style = valueStyle, color = valueColor)
+        } else {
+            Text(
+                text = value,
+                style = valueStyle,
+                color = valueColor,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
         // The small caps label stops growing at 1.5x so it never outgrows
         // the numeral above it.
         CompositionLocalProvider(LocalDensity provides statLabelDensity()) {
@@ -315,6 +322,12 @@ fun StatRow(
     valueColor: Color = MaterialTheme.colorScheme.onSurface,
     labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     align: Alignment.Horizontal = Alignment.CenterHorizontally,
+    rolling: Boolean = true,
+    /**
+     * The values to size the row for, when [stats] are still counting up to
+     * them: the row then never changes layout part-way through the count.
+     */
+    measureAs: List<Stat> = stats,
 ) {
     if (stats.isEmpty()) return
     val gap = 12.dp
@@ -325,8 +338,8 @@ fun StatRow(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val columnWidth = (constraints.maxWidth - with(density) { gap.roundToPx() } * (columns - 1)) / columns
         // Widest thing that must stay on one line: a numeral, or one word of a label.
-        val widest = remember(stats, valueStyle, labelStyle, density) {
-            stats.maxOf { stat ->
+        val widest = remember(measureAs, valueStyle, labelStyle, density) {
+            measureAs.maxOf { stat ->
                 val value = measurer.measure(stat.value, valueStyle, maxLines = 1, softWrap = false, density = density).size.width
                 val word = stat.label.uppercase().split(' ').maxOf {
                     measurer.measure(it, labelStyle, maxLines = 1, softWrap = false, density = labelDensity).size.width
@@ -348,6 +361,7 @@ fun StatRow(
                         align = align,
                         valueStyle = valueStyle,
                         labelColor = labelColor,
+                        rolling = rolling,
                     )
                 }
                 // Pad a short row so its stats keep the grid's columns.
@@ -367,6 +381,7 @@ fun StatRow(
                         align = align,
                         valueStyle = valueStyle,
                         labelColor = labelColor,
+                        rolling = rolling,
                     )
                 }
             }
@@ -410,10 +425,12 @@ fun PillChip(
 ) {
     val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
     val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val haptics = rememberFitHaptics()
+    val select = { haptics.selection(); onClick() }
     val selection = if (multiSelect) {
-        Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+        Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { select() })
     } else {
-        Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+        Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = select)
     }
     Row(
         modifier = modifier

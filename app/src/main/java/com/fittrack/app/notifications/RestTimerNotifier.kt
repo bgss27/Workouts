@@ -31,6 +31,9 @@ object RestTimerNotifier {
     const val NOTIFICATION_ID = 4101
     const val EXTRA_EXERCISE = "exercise"
     private const val ALARM_REQUEST = 4102
+    private const val ACTION_MINUS_REQUEST = 4103
+    private const val ACTION_PLUS_REQUEST = 4104
+    private const val ACTION_SKIP_REQUEST = 4105
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
@@ -78,6 +81,10 @@ object RestTimerNotifier {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setContentIntent(openAppIntent(context))
+            // The same three controls as the rest bar in the app.
+            .addAction(0, "−15", adjustIntent(context, -15, endsAtMillis, exerciseName))
+            .addAction(0, "+15", adjustIntent(context, 15, endsAtMillis, exerciseName))
+            .addAction(0, "Skip", skipIntent(context))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, countdown) }
 
@@ -145,6 +152,29 @@ object RestTimerNotifier {
         }
         return PendingIntent.getBroadcast(
             context, ALARM_REQUEST, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun adjustIntent(context: Context, deltaSeconds: Int, endsAtMillis: Long, exerciseName: String?): PendingIntent {
+        val intent = Intent(context, RestActionReceiver::class.java).apply {
+            action = RestActionReceiver.ACTION_ADJUST
+            putExtra(RestActionReceiver.EXTRA_DELTA_SECONDS, deltaSeconds)
+            putExtra(RestActionReceiver.EXTRA_ENDS_AT, endsAtMillis)
+            putExtra(EXTRA_EXERCISE, exerciseName)
+        }
+        return PendingIntent.getBroadcast(
+            context, if (deltaSeconds < 0) ACTION_MINUS_REQUEST else ACTION_PLUS_REQUEST, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun skipIntent(context: Context): PendingIntent {
+        val intent = Intent(context, RestActionReceiver::class.java).apply {
+            action = RestActionReceiver.ACTION_SKIP
+        }
+        return PendingIntent.getBroadcast(
+            context, ACTION_SKIP_REQUEST, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }

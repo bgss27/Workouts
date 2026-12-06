@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.fittrack.app.domain.model.MovementPattern
+import com.fittrack.app.ui.theme.FitMotion
 
 @Composable
 fun MovementAnimation(
@@ -27,7 +28,7 @@ fun MovementAnimation(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = FastOutSlowInEasing),
+            animation = FitMotion.illustrationLoop(),
             repeatMode = RepeatMode.Reverse
         ),
         label = "phase"

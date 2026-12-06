@@ -197,6 +197,8 @@ fun BodyMetricsScreen(
                             label = "${selectedType.displayName} (${units.unitLabel(selectedType)})",
                             stats = TrendStats.CHANGE,
                             formatValue = { units.formatNumber(it) },
+                            dates = series.map { it.date },
+                            singlePointHint = "Log one more check-in to see a trend",
                         )
                     }
                 }

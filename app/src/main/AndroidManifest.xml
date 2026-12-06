@@ -33,6 +33,7 @@
     <application
         android:name=".FitTrackApp"
         android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="FitTrack"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -86,6 +87,11 @@
                 <action android:name="com.fittrack.app.REST_OVER" />
             </intent-filter>
         </receiver>
+
+        <!-- The −15 / +15 / Skip buttons on the rest countdown notification. -->
+        <receiver
+            android:name=".notifications.RestActionReceiver"
+            android:exported="false" />
 
         <!-- Receives commands ("set done", "skip rest") from the Wear OS companion. -->
         <service

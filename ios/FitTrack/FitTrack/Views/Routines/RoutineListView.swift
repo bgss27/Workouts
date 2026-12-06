@@ -190,7 +190,7 @@ struct RoutineListView: View {
     private func folderHeader(_ name: String, count: Int) -> some View {
         HStack(spacing: 8) {
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation(FitMotion.snappy) {
                     if collapsedFolders.contains(name) { collapsedFolders.remove(name) } else { collapsedFolders.insert(name) }
                 }
             } label: {

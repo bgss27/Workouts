@@ -24,8 +24,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import com.fittrack.app.ui.components.RollingDigits
+import com.fittrack.app.ui.components.SlideUpSnackbarHost
+import com.fittrack.app.ui.theme.FitMotion
+import com.fittrack.app.ui.theme.rememberFitHaptics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -188,7 +200,7 @@ fun ActiveWorkoutScreen(
         onDispose { RestTimerNotifier.cancel(context) }
     }
     var showPlateCalcSheet by remember { mutableStateOf(false) }
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberFitHaptics()
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
     // Accordion: one exercise expanded at a time, driven by the user's taps.
@@ -257,6 +269,10 @@ fun ActiveWorkoutScreen(
         val end = restTimerEndsAtMillis ?: return@LaunchedEffect
         val delayMs = end - System.currentTimeMillis()
         if (delayMs > 0) delay(delayMs)
+        // The rest was moved or skipped from its notification while the app
+        // was in the background: this wait is stale, and a fresh one starts
+        // with the new end time as soon as the screen is drawn again.
+        if (restTimerEndsAtMillis != end) return@LaunchedEffect
         // The alarm backstop only matters if the process died mid-rest; we
         // are alive, so disarm it and alert from here at the exact second.
         RestTimerNotifier.cancelAlarm(context)
@@ -270,7 +286,7 @@ fun ActiveWorkoutScreen(
             return@LaunchedEffect
         }
         RestTimerNotifier.cancel(context)
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        haptics.success()
         runCatching {
             val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 90)
             tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 250)
@@ -363,11 +379,9 @@ fun ActiveWorkoutScreen(
                             .background(MaterialTheme.colorScheme.primary)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
+                        RollingDigits(
                             text = formatElapsed(uiState.elapsedSeconds),
                             style = Numeric.stat,
-                            maxLines = 1,
-                            softWrap = false,
                             modifier = Modifier.alignByBaseline(),
                         )
                         Text(
@@ -390,19 +404,17 @@ fun ActiveWorkoutScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                     ) {
                         counters.forEach { counter ->
-                            Text(
+                            RollingDigits(
                                 text = counter,
                                 style = MaterialTheme.typography.labelLarge.tabular(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                softWrap = false,
                             )
                         }
                     }
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SlideUpSnackbarHost(snackbarHostState) },
         bottomBar = {
             Column(
                 modifier = Modifier
@@ -410,24 +422,38 @@ fun ActiveWorkoutScreen(
                     .background(MaterialTheme.colorScheme.background)
                     .navigationBarsPadding()
                     .padding(horizontal = ScreenGutter, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // While resting, the countdown and its controls sit right
-                // above the action buttons, in thumb reach.
-                restTimerEndsAtMillis?.let { endsAt ->
-                    RestBar(
-                        endsAtMillis = endsAt,
-                        exerciseName = restExerciseName,
-                        onAdjust = { deltaSeconds ->
-                            val remaining = endsAt - System.currentTimeMillis()
-                            // Trimming past zero just ends the rest, quietly.
-                            restTimerEndsAtMillis =
-                                if (deltaSeconds < 0 && remaining <= -deltaSeconds * 1000L) null
-                                else endsAt + deltaSeconds * 1000L
-                        },
-                        onSkip = { restTimerEndsAtMillis = null },
-                        onOpen = { showRestTimerSheet = true },
-                    )
+                // above the action buttons, in thumb reach. The bar slides up
+                // into place and back down; it keeps showing the last end
+                // time while it leaves.
+                var shownRestEnd by remember { mutableStateOf(restTimerEndsAtMillis) }
+                restTimerEndsAtMillis?.let { shownRestEnd = it }
+                AnimatedVisibility(
+                    visible = restTimerEndsAtMillis != null,
+                    enter = expandVertically(FitMotion.snappy(IntSize.VisibilityThreshold)) +
+                        slideInVertically(FitMotion.snappy(IntOffset.VisibilityThreshold)) { it } +
+                        fadeIn(FitMotion.fade()),
+                    exit = shrinkVertically(FitMotion.snappy(IntSize.VisibilityThreshold)) +
+                        slideOutVertically(FitMotion.snappy(IntOffset.VisibilityThreshold)) { it } +
+                        fadeOut(FitMotion.fade()),
+                ) {
+                    shownRestEnd?.let { endsAt ->
+                        RestBar(
+                            endsAtMillis = endsAt,
+                            exerciseName = restExerciseName,
+                            onAdjust = { deltaSeconds ->
+                                val remaining = endsAt - System.currentTimeMillis()
+                                // Trimming past zero just ends the rest, quietly.
+                                restTimerEndsAtMillis =
+                                    if (deltaSeconds < 0 && remaining <= -deltaSeconds * 1000L) null
+                                    else endsAt + deltaSeconds * 1000L
+                            },
+                            onSkip = { restTimerEndsAtMillis = null },
+                            onOpen = { showRestTimerSheet = true },
+                            modifier = Modifier.padding(bottom = 12.dp),
+                        )
+                    }
                 }
                 val addButton: @Composable (Modifier) -> Unit = { m ->
                     TonalButton(
@@ -589,8 +615,25 @@ fun ActiveWorkoutScreen(
                     }
                 }
 
-                itemsIndexed(uiState.exercises) { index, exerciseState ->
+                itemsIndexed(
+                    items = uiState.exercises,
+                    // Stable identity per card (its workout row id), so the
+                    // list can animate changes. The key is read from the item
+                    // itself: the list asks for keys as soon as the data
+                    // changes, before this screen has recomposed.
+                    key = { index, exercise ->
+                        if (exercise.workoutExerciseId != 0L) "exercise-${exercise.workoutExerciseId}"
+                        else "position-$index"
+                    },
+                ) { index, exerciseState ->
                     ExerciseCard(
+                        // Added, removed and reordered cards fade and slide
+                        // to their place instead of popping.
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = FitMotion.fade(),
+                            placementSpec = FitMotion.snappy(IntOffset.VisibilityThreshold),
+                            fadeOutSpec = FitMotion.fade(),
+                        ),
                         exerciseName = exerciseState.exercise.name,
                         muscleGroup = exerciseState.exercise.muscleGroup.displayName,
                         sets = exerciseState.sets,

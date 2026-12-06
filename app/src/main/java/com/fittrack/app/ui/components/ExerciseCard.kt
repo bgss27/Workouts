@@ -1,6 +1,8 @@
 package com.fittrack.app.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +31,7 @@ import com.fittrack.app.data.repository.ExerciseCues
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -45,6 +48,7 @@ import com.fittrack.app.data.entity.TrackingMode
 import com.fittrack.app.domain.analysis.ProgressionAdvisor
 import androidx.compose.material.icons.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Flag
+import com.fittrack.app.ui.theme.FitMotion
 import com.fittrack.app.ui.theme.FitTrackTheme
 import com.fittrack.app.ui.theme.Numeric
 
@@ -377,39 +381,43 @@ fun ExerciseCard(
                     // One focus handle per row's first field, so keyboard
                     // Next on a row's last field lands on the row below.
                     val rowFocus = remember(sets.size) { List(sets.size) { FocusRequester() } }
-                    var workingSetNumber = 0
-                    sets.forEachIndexed { index, set ->
-                        if (!set.isWarmup) workingSetNumber++
-                        SetInputRow(
-                            setNumber = workingSetNumber,
-                            reps = set.reps,
-                            weight = set.weight,
-                            setType = set.setType,
-                            rpe = set.rpe,
-                            isCompleted = set.isCompleted,
-                            weightUnit = weightUnit,
-                            trackingMode = trackingMode,
-                            duration = set.duration,
-                            distance = set.distance,
-                            onDurationChange = { onUpdateSet(index, set.copy(duration = it)) },
-                            onDistanceChange = { onUpdateSet(index, set.copy(distance = it)) },
-                            onRepsChange = { onUpdateSet(index, set.copy(reps = it)) },
-                            onWeightChange = { onUpdateSet(index, set.copy(weight = it)) },
-                            onSetTypeChange = { type ->
-                                // Warm-ups carry no RPE rating.
-                                val warm = type == SetType.WARMUP
-                                onUpdateSet(index, set.copy(setType = type, rpe = if (warm) null else set.rpe))
-                            },
-                            previousHint = previousHints.getOrNull(index),
-                            onFillPrevious = onFillPrevious?.let { fill -> { fill(index) } },
-                            onRpeChange = { onUpdateSet(index, set.copy(rpe = it)) },
-                            onCheckTap = { onToggleSetComplete(index) },
-                            onDelete = { onDeleteSet(index) },
-                            weightPlaceholder = weightPlaceholder,
-                            isLastRow = index == sets.lastIndex,
-                            firstFieldFocus = rowFocus[index],
-                            nextRowFocus = rowFocus.getOrNull(index + 1),
-                        )
+                    // Adding or removing a set grows or shrinks the list
+                    // smoothly instead of popping.
+                    Column(modifier = Modifier.animateContentSize(FitMotion.snappy(IntSize.VisibilityThreshold))) {
+                        var workingSetNumber = 0
+                        sets.forEachIndexed { index, set ->
+                            if (!set.isWarmup) workingSetNumber++
+                            SetInputRow(
+                                setNumber = workingSetNumber,
+                                reps = set.reps,
+                                weight = set.weight,
+                                setType = set.setType,
+                                rpe = set.rpe,
+                                isCompleted = set.isCompleted,
+                                weightUnit = weightUnit,
+                                trackingMode = trackingMode,
+                                duration = set.duration,
+                                distance = set.distance,
+                                onDurationChange = { onUpdateSet(index, set.copy(duration = it)) },
+                                onDistanceChange = { onUpdateSet(index, set.copy(distance = it)) },
+                                onRepsChange = { onUpdateSet(index, set.copy(reps = it)) },
+                                onWeightChange = { onUpdateSet(index, set.copy(weight = it)) },
+                                onSetTypeChange = { type ->
+                                    // Warm-ups carry no RPE rating.
+                                    val warm = type == SetType.WARMUP
+                                    onUpdateSet(index, set.copy(setType = type, rpe = if (warm) null else set.rpe))
+                                },
+                                previousHint = previousHints.getOrNull(index),
+                                onFillPrevious = onFillPrevious?.let { fill -> { fill(index) } },
+                                onRpeChange = { onUpdateSet(index, set.copy(rpe = it)) },
+                                onCheckTap = { onToggleSetComplete(index) },
+                                onDelete = { onDeleteSet(index) },
+                                weightPlaceholder = weightPlaceholder,
+                                isLastRow = index == sets.lastIndex,
+                                firstFieldFocus = rowFocus[index],
+                                nextRowFocus = rowFocus.getOrNull(index + 1),
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                 }

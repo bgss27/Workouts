@@ -426,6 +426,9 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 14) {
                 let streakPill = HStack(spacing: 5) {
                     Image(systemName: "flame.fill").font(.caption.weight(.bold))
+                        // One bounce when the streak changes; never with
+                        // Reduce Motion (the value then stays constant).
+                        .symbolEffect(.bounce, value: FitMotion.isReduced ? 0 : streak.currentWeeks)
                     Text(streak.currentWeeks > 0 ? "\(streak.currentWeeks)-week streak" : "Start a streak")
                         .font(.caption.weight(.semibold))
                         .monospacedDigit()
@@ -772,7 +775,7 @@ struct ExerciseProgressView: View {
                     chartCard(for: exercise)
                 }
 
-                Text("Select an exercise to view progress")
+                Text(selectedExercise == nil ? "Select an exercise to view progress" : "Exercises")
                     .font(.fitRowTitle)
                     .padding(.horizontal, Fit.gutter)
 
@@ -862,50 +865,86 @@ struct ExerciseProgressView: View {
     private func chartCard(for exercise: Exercise) -> some View {
         let allPoints = ProgressMath.dataPoints(for: exercise, across: completedWorkouts)
         let visible = proManager.isPro ? allPoints : allPoints.filter { $0.date >= historyCutoff }
-        let hidden = allPoints.count - visible.count
-        let isClamped = !proManager.isPro && hidden > 0
+        let hidden = proManager.isPro ? 0 : allPoints.count - visible.count
+        return ExerciseChartCard(
+            name: exercise.name,
+            strength: visible.map { TrendPoint(date: $0.date, value: toDisplay($0.estimated1RM)) },
+            volume: visible.map { TrendPoint(date: $0.date, value: toDisplay($0.totalVolume)) },
+            unit: unit,
+            hiddenCount: hidden
+        )
+        // A fresh card per exercise, so a scrubbed point never carries over.
+        .id(exercise.persistentModelID)
+    }
+}
 
-        return VStack(alignment: .leading, spacing: 12) {
-            Text(exercise.name).font(.headline).padding(.horizontal)
+/// Est. 1RM trend and session volume for one exercise. Scrubbing either
+/// chart highlights the same session in both.
+private struct ExerciseChartCard: View {
+    let name: String
+    /// Oldest first; one point per session.
+    let strength: [TrendPoint]
+    let volume: [TrendPoint]
+    let unit: String
+    /// Sessions the free tier is not showing.
+    let hiddenCount: Int
 
-            if visible.isEmpty {
+    @State private var selection: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(name).font(.fitRowTitle)
+
+            if let latest = strength.last, let first = strength.first {
+                HStack(alignment: .firstTextBaseline) {
+                    StatValue(value: Self.number(latest.value), label: "Est. 1RM · \(unit)", tint: .fitPrimary, hero: true)
+                    Spacer()
+                    if strength.count > 1 { changeChip(latest.value - first.value) }
+                }
+                if strength.count > 1 {
+                    TrendChart(points: strength, showsRecord: true, selection: $selection) {
+                        "\(Self.number($0)) \(unit)"
+                    }
+                    Overline(text: "Total volume · \(unit)")
+                    VolumeBarChart(points: volume, selection: $selection) {
+                        "\(Self.number($0)) \(unit)"
+                    }
+                } else {
+                    Text("Log one more session to see a trend.")
+                        .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
+                }
+            } else {
                 Text("No data yet — complete a workout with this exercise to see your progress.")
                     .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
-                    .padding(.horizontal)
-            } else {
-                let oneRmAxis = "Est. 1RM (\(unit))"
-                let volumeAxis = "Volume (\(unit))"
-                Chart(visible, id: \.date) { point in
-                    LineMark(x: .value("Date", point.date), y: .value(oneRmAxis, toDisplay(point.estimated1RM)))
-                        .foregroundStyle(Color.accentColor)
-                        .interpolationMethod(.monotone)
-                    PointMark(x: .value("Date", point.date), y: .value(oneRmAxis, toDisplay(point.estimated1RM)))
-                        .foregroundStyle(Color.accentColor)
-                }
-                .frame(height: 180)
-                .padding(.horizontal)
-                // Re-key on selected exercise so swapping triggers SwiftUI
-                // Charts' built-in transition instead of a hard cut.
-                .animation(.easeInOut(duration: 0.6), value: exercise.persistentModelID)
-
-                Text("Total Volume (\(unit))").font(.fitSupportingStrong).padding(.horizontal)
-                Chart(visible, id: \.date) { point in
-                    BarMark(x: .value("Date", point.date), y: .value(volumeAxis, toDisplay(point.totalVolume)))
-                        .foregroundStyle(Color.accentColor.opacity(0.6))
-                }
-                .frame(height: 140)
-                .padding(.horizontal)
-                .animation(.easeInOut(duration: 0.6), value: exercise.persistentModelID)
             }
 
-            if isClamped {
-                FullHistoryUpgradeCta(hiddenCount: hidden, unit: "data points")
-                    .padding(.horizontal)
+            if hiddenCount > 0 {
+                FullHistoryUpgradeCta(hiddenCount: hiddenCount, unit: "data points")
             }
         }
-        .padding(.vertical, Fit.cardPadding)
+        .padding(Fit.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .fitCard()
         .padding(.horizontal, Fit.gutter)
+    }
+
+    /// Change since the first session shown. A drop is stated, not alarmed.
+    @ViewBuilder
+    private func changeChip(_ delta: Double) -> some View {
+        let amount = "\(Self.number(abs(delta))) \(unit)"
+        if abs(delta) < 0.05 {
+            ChangeChip(text: "No change")
+        } else if delta > 0 {
+            ChangeChip(text: "+\(amount)", systemImage: "arrow.up.right", tone: .good)
+        } else {
+            ChangeChip(text: "−\(amount)", systemImage: "arrow.down.right")
+        }
+    }
+
+    /// "102.5", "100", "4,250".
+    private static func number(_ value: Double) -> String {
+        if abs(value) >= 1000 { return value.formatted(.number.precision(.fractionLength(0))) }
+        return value.formatted(.number.precision(.fractionLength(0...1)))
     }
 }
 

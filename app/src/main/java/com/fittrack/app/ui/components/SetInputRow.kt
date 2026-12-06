@@ -1,8 +1,8 @@
 package com.fittrack.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,8 +25,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.graphicsLayer
+import com.fittrack.app.ui.theme.FitMotion
+import com.fittrack.app.ui.theme.rememberFitHaptics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -91,7 +92,7 @@ fun SetInputRow(
     /** First field of the next row; keyboard Next on this row's last field goes there. */
     nextRowFocus: FocusRequester? = null,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberFitHaptics()
     val isWarmup = setType == SetType.WARMUP
     val canComplete = SetData(
         reps = reps, weight = weight, setType = setType, duration = duration, distance = distance,
@@ -101,7 +102,7 @@ fun SetInputRow(
         targetValue = if (isCompleted)
             MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
         else Color.Transparent,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        animationSpec = FitMotion.snappy(),
         label = "setRowBg",
     )
 
@@ -206,10 +207,10 @@ fun SetInputRow(
                 canComplete = canComplete,
                 onClick = {
                     if (!isCompleted && !canComplete) {
-                        // Nothing to log yet: a short buzz, no state change.
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        // Nothing to log yet: a reject buzz, no state change.
+                        haptics.rejected()
                     } else {
-                        if (!isCompleted) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (!isCompleted) haptics.setTicked()
                         onCheckTap()
                     }
                 },
@@ -255,7 +256,7 @@ fun SetInputRow(
                         value = value,
                         selected = rpe == value,
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            haptics.selection()
                             onRpeChange(if (rpe == value) null else value)
                         }
                     )
@@ -293,8 +294,14 @@ private fun SetTypeBadge(
     }
     val bg by animateColorAsState(
         targetValue = bgTarget,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        animationSpec = FitMotion.snappy(),
         label = "setNumberBg",
+    )
+    // The numeral changes ink with the fill, so it never sits dark on dark.
+    val ink by animateColorAsState(
+        targetValue = fg,
+        animationSpec = FitMotion.snappy(),
+        label = "setNumberInk",
     )
     val label = if (setType == SetType.WARMUP) "Warm-up set, change type or delete"
     else "Set $setNumber, ${setType.displayName}, change type or delete"
@@ -318,7 +325,7 @@ private fun SetTypeBadge(
                     text = setType.badge ?: "$setNumber",
                     style = MaterialTheme.typography.labelMedium.tabular(),
                     fontWeight = FontWeight.Bold,
-                    color = fg,
+                    color = ink,
                 )
             }
         }
@@ -367,12 +374,19 @@ private fun CompletionCheck(
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val bg by animateColorAsState(
-        targetValue = if (isCompleted) scheme.primary else Color.Transparent,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "completeBtnBg",
-    )
     val outline = if (canComplete) scheme.primary else scheme.onSurfaceVariant.copy(alpha = 0.5f)
+    // Ticking springs the filled check in over the outline (from 0.6 scale,
+    // with a little overshoot); un-ticking eases it back out. A row that is
+    // already ticked when it appears does not animate.
+    val transition = updateTransition(targetState = isCompleted, label = "setCheck")
+    val fillScale by transition.animateFloat(
+        transitionSpec = { if (targetState) FitMotion.bouncy() else FitMotion.snappy() },
+        label = "setCheckScale",
+    ) { done -> if (done) 1f else 0.6f }
+    val fillAlpha by transition.animateFloat(
+        transitionSpec = { FitMotion.fade() },
+        label = "setCheckAlpha",
+    ) { done -> if (done) 1f else 0f }
     Box(
         modifier = Modifier
             .size(TouchTarget)
@@ -383,21 +397,35 @@ private fun CompletionCheck(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(bg)
-                .then(if (!isCompleted) Modifier.border(if (canComplete) 2.dp else 1.dp, outline, CircleShape) else Modifier),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isCompleted) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    tint = scheme.onPrimary,
-                    modifier = Modifier.size(16.dp),
+        Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+            // The outline stays until the fill fully covers it.
+            if (fillAlpha < 1f) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .border(if (canComplete) 2.dp else 1.dp, outline, CircleShape)
                 )
+            }
+            if (fillAlpha > 0f) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            scaleX = fillScale
+                            scaleY = fillScale
+                            alpha = fillAlpha
+                        }
+                        .clip(CircleShape)
+                        .background(scheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        tint = scheme.onPrimary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
         }
     }

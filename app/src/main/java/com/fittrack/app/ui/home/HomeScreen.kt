@@ -11,6 +11,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -56,6 +59,7 @@ import com.fittrack.app.ui.guide.FeatureCatalog
 import com.fittrack.app.ui.guide.WhatsNew
 import com.fittrack.app.ui.guide.WhatsNewSheet
 import kotlinx.coroutines.flow.first
+import com.fittrack.app.ui.theme.FitMotion
 import com.fittrack.app.ui.theme.FitTrackTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -340,11 +344,24 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
+                            // The flame bounces once when the streak changes.
+                            val flame = remember { Animatable(1f) }
+                            var seenWeeks by rememberSaveable { mutableStateOf<Int?>(null) }
+                            LaunchedEffect(streak.currentWeeks) {
+                                val before = seenWeeks
+                                seenWeeks = streak.currentWeeks
+                                if (before != null && before != streak.currentWeeks) {
+                                    flame.snapTo(1.5f)
+                                    flame.animateTo(1f, FitMotion.bouncy())
+                                }
+                            }
                             Icon(
                                 Icons.Default.LocalFireDepartment,
                                 contentDescription = null,
                                 tint = com.fittrack.app.ui.theme.VoltInk,
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .graphicsLayer { scaleX = flame.value; scaleY = flame.value },
                             )
                             Text(
                                 text = when {

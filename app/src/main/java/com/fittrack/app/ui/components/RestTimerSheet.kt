@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,14 +14,24 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.fittrack.app.ui.theme.FitMotion
+import com.fittrack.app.ui.theme.FitTrackTheme
 import com.fittrack.app.ui.theme.Numeric
+import com.fittrack.app.ui.theme.rememberFitHaptics
+import com.fittrack.app.ui.theme.rememberReduceMotion
 import com.fittrack.app.ui.theme.tabular
 import kotlinx.coroutines.delay
+import kotlin.math.abs
 
 private val PRESET_SECONDS = listOf(60, 90, 120, 180, 300)
 
@@ -35,6 +46,7 @@ fun RestTimerSheet(
     val remaining = rememberCountdown(endsAtMillis)
     val isRunning = endsAtMillis != null && remaining > 0
     val isFinished = endsAtMillis != null && remaining == 0
+    val haptics = rememberFitHaptics()
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -45,14 +57,12 @@ fun RestTimerSheet(
         ) {
             Text("Rest Timer", style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(16.dp))
-            Text(
+            RollingDigits(
                 text = formatRestTime(remaining),
-                style = MaterialTheme.typography.displayLarge.tabular(),
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
+                style = MaterialTheme.typography.displayLarge.tabular().copy(fontWeight = FontWeight.Bold),
                 color = if (isFinished) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurface
+                else MaterialTheme.colorScheme.onSurface,
+                countsDown = true,
             )
             Spacer(modifier = Modifier.height(24.dp))
             Text("Quick start", style = MaterialTheme.typography.labelMedium)
@@ -65,7 +75,10 @@ fun RestTimerSheet(
                     PresetChip(
                         seconds = seconds,
                         modifier = Modifier.weight(1f),
-                        onClick = { onStartTimer(System.currentTimeMillis() + seconds * 1000L) }
+                        onClick = {
+                            haptics.selection()
+                            onStartTimer(System.currentTimeMillis() + seconds * 1000L)
+                        }
                     )
                 }
             }
@@ -82,7 +95,11 @@ fun RestTimerSheet(
 
 /**
  * Rest countdown docked above the workout's bottom buttons: a large timer in
- * thumb reach with −15 / +15 / Skip. Tapping the time opens the presets.
+ * thumb reach with −15 / +15 / Skip, and a thin line along the top edge that
+ * runs down with the rest. Tapping the time opens the presets.
+ *
+ * In the last ten seconds the time and the line turn the warning colour, and
+ * the last three seconds each give a light tick while the app is in front.
  */
 @Composable
 fun RestBar(
@@ -94,41 +111,114 @@ fun RestBar(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = rememberFitHaptics()
+    val reduceMotion = rememberReduceMotion()
     val remaining = rememberCountdown(endsAtMillis)
     val over = remaining == 0
-    Row(
+    val closing = !over && remaining <= CLOSING_SECONDS
+
+    // The bar is only told when the rest ends, so it notes when the rest began
+    // to know how long the whole rest is. A shift of exactly 15 seconds is the
+    // same rest adjusted; any other new end time is a new rest.
+    var startedAt by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
+    var lastEnd by rememberSaveable { mutableLongStateOf(endsAtMillis) }
+    if (lastEnd != endsAtMillis) {
+        if (abs(endsAtMillis - lastEnd) != 15_000L) startedAt = System.currentTimeMillis()
+        lastEnd = endsAtMillis
+    }
+
+    // Share of the rest still to go. Only read while drawing, so the line
+    // moves every frame without recomposing the bar.
+    val fraction = remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(endsAtMillis, startedAt, reduceMotion) {
+        val total = (endsAtMillis - startedAt).coerceAtLeast(1L)
+        while (true) {
+            val now = System.currentTimeMillis()
+            fraction.floatValue = ((endsAtMillis - now).toFloat() / total).coerceIn(0f, 1f)
+            if (now >= endsAtMillis) break
+            // With animations removed the line steps once a second.
+            if (reduceMotion) delay(1_000) else withFrameNanos { }
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(remaining) {
+        if (remaining in 1..TICK_SECONDS &&
+            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        ) {
+            haptics.countdownTick()
+        }
+    }
+
+    val scheme = MaterialTheme.colorScheme
+    val lineColor by animateColorAsState(
+        targetValue = if (closing) FitTrackTheme.colors.warning else scheme.primary,
+        animationSpec = FitMotion.fade(),
+        label = "restLine",
+    )
+    val timeColor by animateColorAsState(
+        targetValue = when {
+            over -> scheme.primary
+            closing -> FitTrackTheme.colors.warning
+            else -> scheme.onSurface
+        },
+        animationSpec = FitMotion.fade(),
+        label = "restTime",
+    )
+    val trackColor = scheme.outlineVariant
+
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .background(scheme.surfaceContainerHigh),
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .weight(1f)
-                .clickable(onClickLabel = "Rest timer presets", onClick = onOpen),
+                .fillMaxWidth()
+                .height(3.dp)
+                .drawBehind {
+                    drawRect(trackColor)
+                    drawRect(lineColor, size = Size(size.width * fraction.floatValue, size.height))
+                }
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = if (over) "Rest over" else "Rest" + (exerciseName?.let { " · $it" } ?: ""),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = formatRestTime(remaining),
-                style = Numeric.stat,
-                maxLines = 1,
-                softWrap = false,
-                color = if (over) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClickLabel = "Rest timer presets", onClick = onOpen),
+            ) {
+                Text(
+                    text = if (over) "Rest over" else "Rest" + (exerciseName?.let { " · $it" } ?: ""),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                RollingDigits(
+                    text = formatRestTime(remaining),
+                    style = Numeric.stat,
+                    color = timeColor,
+                    countsDown = true,
+                )
+            }
+            RestBarButton("−15", "Rest 15 seconds less") { haptics.selection(); onAdjust(-15) }
+            RestBarButton("+15", "Rest 15 seconds more") { haptics.selection(); onAdjust(15) }
+            RestBarButton("Skip", "Skip rest", emphasized = true, onClick = onSkip)
         }
-        RestBarButton("−15", "Rest 15 seconds less") { onAdjust(-15) }
-        RestBarButton("+15", "Rest 15 seconds more") { onAdjust(15) }
-        RestBarButton("Skip", "Skip rest", emphasized = true, onClick = onSkip)
     }
 }
+
+/** The countdown and its line change colour for the last ten seconds. */
+private const val CLOSING_SECONDS = 10
+
+/** Each of the last three seconds gives a light tick. */
+private const val TICK_SECONDS = 3
 
 @Composable
 private fun RestBarButton(

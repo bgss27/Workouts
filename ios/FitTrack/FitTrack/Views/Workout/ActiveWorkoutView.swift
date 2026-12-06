@@ -148,6 +148,8 @@ struct ActiveWorkoutView: View {
     @State private var warmupDismissed = false
 
     @State private var restTimerEndsAt: Date?
+    /// When the running rest began, for the rest bar's progress line.
+    @State private var restStartedAt: Date?
     @State private var showRestTimer = false
     @State private var showPlateCalc = false
 
@@ -170,6 +172,7 @@ struct ActiveWorkoutView: View {
     private func autoStartRestTimer(for entry: ExerciseEntry) {
         restExerciseName = entry.exercise.name
         let seconds = entry.restSeconds ?? effectiveDefaultRest
+        restStartedAt = Date()
         restTimerEndsAt = Date().addingTimeInterval(TimeInterval(seconds))
     }
     /// Exercises whose "How to" section (cue points + form images) is open.
@@ -320,11 +323,13 @@ struct ActiveWorkoutView: View {
             if let endsAt = restTimerEndsAt {
                 RestBar(
                     endsAt: endsAt,
+                    startedAt: restStartedAt,
                     exerciseName: restExerciseName,
-                    onAdjust: { adjustRest(by: $0) },
+                    onAdjust: { FitHaptics.selection(); adjustRest(by: $0) },
                     onSkip: { restTimerEndsAt = nil },
                     onOpen: { showRestTimer = true }
                 )
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             // Side by side while both labels fit on one line; stacked once
             // the text size is too large for that.
@@ -342,7 +347,8 @@ struct ActiveWorkoutView: View {
         .padding(.horizontal, Fit.gutter)
         .padding(.vertical, 10)
         .background(.bar)
-        .animation(.easeInOut(duration: 0.2), value: undoToken)
+        .animation(FitMotion.snappy, value: undoToken)
+        .animation(FitMotion.snappy, value: restTimerEndsAt == nil)
     }
 
     private var addExerciseButton: some View {
@@ -395,18 +401,27 @@ struct ActiveWorkoutView: View {
             // Mirror every change to the draft store so a background kill
             // between sets loses nothing.
             .onChange(of: exerciseEntries) { _, _ in persistDraft() }
-            // Fire a beep + heavy haptic the moment the rest timer hits 0,
+            // Fire a beep + success haptic the moment the rest timer hits 0,
             // independent of whether the sheet is open. `task(id:)` cancels
             // and restarts when the user picks a new preset or completes
             // another set (which restarts the timer).
             .task(id: restTimerEndsAt) {
                 guard let endsAt = restTimerEndsAt else { return }
-                let delay = endsAt.timeIntervalSinceNow
-                if delay > 0 {
-                    do { try await Task.sleep(for: .seconds(delay)) }
-                    catch { return }
+                // A light tick at 3, 2 and 1 seconds left, then the alert.
+                for secondsLeft in [3.0, 2.0, 1.0, 0.0] {
+                    let delay = endsAt.timeIntervalSinceNow - secondsLeft
+                    // Already past this mark (short rest, or back from the
+                    // background): skip the tick, never the alert.
+                    if delay < -0.5 && secondsLeft > 0 { continue }
+                    if delay > 0 {
+                        do { try await Task.sleep(for: .seconds(delay)) }
+                        catch { return }
+                    }
+                    guard !Task.isCancelled else { return }
+                    if secondsLeft > 0, UIApplication.shared.applicationState == .active {
+                        FitHaptics.tick()
+                    }
                 }
-                guard !Task.isCancelled else { return }
                 playRestTimerEndAlert()
                 // Leave "0:00" up briefly, then retire the rest bar.
                 try? await Task.sleep(for: .seconds(3))
@@ -448,7 +463,14 @@ struct ActiveWorkoutView: View {
             }
             // Mirror the in-app timer to a local notification so the alert
             // reaches a locked phone; nil cancels it.
-            .onChange(of: restTimerEndsAt) { _, endsAt in
+            .onChange(of: restTimerEndsAt) { old, endsAt in
+                // A timer started from the presets sheet, or from nothing, is
+                // a new rest; ±15 on the bar keeps the original start.
+                if endsAt == nil {
+                    restStartedAt = nil
+                } else if old == nil || showRestTimer || restStartedAt == nil {
+                    restStartedAt = Date()
+                }
                 if let endsAt {
                     RestTimerNotifier.shared.schedule(endsAt: endsAt, exerciseName: restExerciseName)
                 } else {
@@ -503,10 +525,12 @@ struct ActiveWorkoutView: View {
                 ForEach(filtered, id: \.self) { exercise in
                     Button {
                         let newEntry = makeEntry(exercise: exercise, sets: [SetEntry()])
-                        exerciseEntries.append(newEntry)
-                        // Auto-open the just-added exercise so the user can
-                        // start logging immediately.
-                        expandedExerciseID = newEntry.id
+                        withAnimation(FitMotion.snappy) {
+                            exerciseEntries.append(newEntry)
+                            // Auto-open the just-added exercise so the user can
+                            // start logging immediately.
+                            expandedExerciseID = newEntry.id
+                        }
                         showExercisePicker = false
                     } label: {
                         HStack(spacing: 12) {
@@ -587,7 +611,7 @@ struct ActiveWorkoutView: View {
         }
         if filled > 0 {
             entry.wrappedValue.sets = sets
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            FitHaptics.tick()
         }
     }
 
@@ -679,7 +703,9 @@ struct ActiveWorkoutView: View {
         let id = entry.wrappedValue.id
         return HStack {
             Button {
-                entry.wrappedValue.sets.append(.copying(entry.wrappedValue.sets.last))
+                withAnimation(FitMotion.snappy) {
+                    entry.wrappedValue.sets.append(.copying(entry.wrappedValue.sets.last))
+                }
             } label: {
                 Label("Add set", systemImage: "plus")
                     .font(.subheadline.weight(.semibold))
@@ -787,14 +813,14 @@ struct ActiveWorkoutView: View {
 
     private func removeExercise(_ id: UUID) {
         guard let index = exerciseEntries.firstIndex(where: { $0.id == id }) else { return }
-        let removed = exerciseEntries.remove(at: index)
+        let removed = withAnimation(FitMotion.snappy) { exerciseEntries.remove(at: index) }
         offerUndo(.exercise(removed, index: index))
     }
 
     private func deleteSet(_ setID: UUID, in exerciseID: UUID) {
         guard let e = exerciseEntries.firstIndex(where: { $0.id == exerciseID }),
               let i = exerciseEntries[e].sets.firstIndex(where: { $0.id == setID }) else { return }
-        let removed = exerciseEntries[e].sets.remove(at: i)
+        let removed = withAnimation(FitMotion.snappy) { exerciseEntries[e].sets.remove(at: i) }
         offerUndo(.set(removed, exerciseID: exerciseID, index: i))
     }
 
@@ -810,18 +836,20 @@ struct ActiveWorkoutView: View {
 
     private func performUndo() {
         guard let action = undoAction else { return }
-        switch action {
-        case .exercise(let entry, let index):
-            exerciseEntries.insert(entry, at: min(index, exerciseEntries.count))
-            expandedExerciseID = entry.id
-        case .set(let set, let exerciseID, let index):
-            if let e = exerciseEntries.firstIndex(where: { $0.id == exerciseID }) {
-                exerciseEntries[e].sets.insert(set, at: min(index, exerciseEntries[e].sets.count))
+        withAnimation(FitMotion.snappy) {
+            switch action {
+            case .exercise(let entry, let index):
+                exerciseEntries.insert(entry, at: min(index, exerciseEntries.count))
+                expandedExerciseID = entry.id
+            case .set(let set, let exerciseID, let index):
+                if let e = exerciseEntries.firstIndex(where: { $0.id == exerciseID }) {
+                    exerciseEntries[e].sets.insert(set, at: min(index, exerciseEntries[e].sets.count))
+                }
             }
         }
         undoAction = nil
         undoToken = UUID()
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        FitHaptics.tick()
     }
 
     // MARK: - Watch companion
@@ -906,7 +934,7 @@ struct ActiveWorkoutView: View {
             guard let i = currentExerciseIndex else { return }
             let j = i + (command == .nextExercise ? 1 : -1)
             guard exerciseEntries.indices.contains(j) else { return }
-            withAnimation { expandedExerciseID = exerciseEntries[j].id }
+            withAnimation(FitMotion.snappy) { expandedExerciseID = exerciseEntries[j].id }
         case .completeSet:
             guard let i = currentExerciseIndex,
                   let n = exerciseEntries[i].sets.firstIndex(where: { !$0.isCompleted }) else { return }
@@ -916,7 +944,7 @@ struct ActiveWorkoutView: View {
             set.isCompleted = true
             exerciseEntries[i].sets[n] = set
             expandedExerciseID = entry.id
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            FitHaptics.setDone()
             if !set.isWarmup { autoStartRestTimer(for: entry) }
         }
     }
@@ -1098,11 +1126,11 @@ struct ActiveWorkoutView: View {
     private func toggleFinished(_ id: UUID) {
         guard let idx = exerciseEntries.firstIndex(where: { $0.id == id }) else { return }
         exerciseEntries[idx].isFinished.toggle()
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        FitHaptics.tick()
         if exerciseEntries[idx].isFinished {
             let after = exerciseEntries[(idx + 1)...].first(where: { !$0.isFinished })
                 ?? exerciseEntries[..<idx].first(where: { !$0.isFinished })
-            withAnimation { expandedExerciseID = after?.id }
+            withAnimation(FitMotion.snappy) { expandedExerciseID = after?.id }
         }
     }
 
@@ -1329,7 +1357,7 @@ private struct SetRowView: View {
         .padding(.horizontal, 2)
         .background(self.set.isCompleted ? Color.fitTrackSuccess.opacity(0.15) : Color.clear)
         .fitControlShape()
-        .animation(.easeInOut(duration: 0.22), value: self.set.isCompleted)
+        .animation(FitMotion.fade, value: self.set.isCompleted)
         .onChange(of: self.set.setType) { _, type in
             // Warm-ups carry no RPE.
             if type == .warmup { self.set.rpe = nil }
@@ -1342,12 +1370,12 @@ private struct SetRowView: View {
 
     private func toggleComplete() {
         guard isValid else {
-            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            FitHaptics.refused()
             return
         }
         self.set.isCompleted.toggle()
         if self.set.isCompleted {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            FitHaptics.setDone()
             if !self.set.isWarmup { onCompleted() }
         }
     }
@@ -1400,27 +1428,52 @@ private struct HowToSection: View {
 /// reach with −15 / +15 / Skip. Tapping the time opens the presets sheet.
 private struct RestBar: View {
     let endsAt: Date
+    /// When this rest began; nil hides the progress line.
+    let startedAt: Date?
     let exerciseName: String?
     let onAdjust: (Int) -> Void
     let onSkip: () -> Void
     let onOpen: () -> Void
 
+    /// Clock step of the countdown and its progress line.
+    private static let step: TimeInterval = 0.5
+    /// The countdown and line turn amber for the last seconds.
+    private static let warningSeconds = 10
+
     var body: some View {
+        TimelineView(.periodic(from: .now, by: Self.step)) { ctx in
+            let remaining = max(0, endsAt.timeIntervalSince(ctx.date))
+            // Whole seconds shown; the same value drives the colour change.
+            let seconds = Int(remaining)
+            let over = seconds == 0
+            let warning = !over && seconds <= Self.warningSeconds
+            content(time: formatRemaining(from: ctx.date, until: endsAt), warning: warning, over: over)
+                .overlay(alignment: .top) {
+                    if let startedAt {
+                        let total = max(1, endsAt.timeIntervalSince(startedAt))
+                        RestProgressLine(fraction: min(1, remaining / total), warning: warning)
+                            .animation(FitMotion.steady(Self.step), value: remaining)
+                    }
+                }
+                .fitCard()
+        }
+    }
+
+    private func content(time: String, warning: Bool, over: Bool) -> some View {
         HStack(spacing: 10) {
             Button(action: onOpen) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(exerciseName.map { "Rest · \($0)" } ?? "Rest")
+                    Text(over ? "Rest over" : (exerciseName.map { "Rest · \($0)" } ?? "Rest"))
                         .font(.fitOverline)
                         .foregroundStyle(Color.fitOnSurfaceVariant)
                         .lineLimit(1)
-                    TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
-                        Text(formatRemaining(from: ctx.date, until: endsAt))
-                            .font(.fitStat)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .foregroundStyle(Color.primary)
-                    }
+                    Text(time)
+                        .font(.fitStat)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(over ? Color.fitPrimary : (warning ? Color.fitTrackWarning : Color.primary))
+                        .fitRollingDigits(time, countsDown: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -1444,7 +1497,6 @@ private struct RestBar: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .fitCard()
     }
 
     private func restButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -1458,6 +1510,25 @@ private struct RestBar: View {
                 .clipShape(Capsule())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Thin line along the top edge of the rest bar: how much rest is left.
+private struct RestProgressLine: View {
+    /// 1 at the start of the rest, 0 when it is over.
+    let fraction: Double
+    let warning: Bool
+
+    var body: some View {
+        GeometryReader { geo in
+            Capsule()
+                .fill(warning ? Color.fitTrackWarning : Color.fitPrimary)
+                .frame(width: max(0, geo.size.width * fraction))
+        }
+        .frame(height: 3)
+        // Inset so the line clears the card's rounded corners.
+        .padding(.horizontal, Fit.tileRadius)
+        .accessibilityHidden(true)
     }
 }
 
@@ -1666,15 +1737,22 @@ private struct SetCompleteButton: View {
                     .stroke(strokeColor, lineWidth: 2)
                     .frame(width: 28, height: 28)
                 if isCompleted {
-                    Circle().fill(Color.fitTrackSuccess).frame(width: 28, height: 28)
-                    Image(systemName: "checkmark")
-                        .font(.footnote.bold())
-                        .foregroundStyle(Color.fitOnPrimary)
+                    // The tick springs in; un-ticking just fades.
+                    ZStack {
+                        Circle().fill(Color.fitTrackSuccess).frame(width: 28, height: 28)
+                        Image(systemName: "checkmark")
+                            .font(.footnote.bold())
+                            .foregroundStyle(Color.fitOnPrimary)
+                    }
+                    .transition(.asymmetric(
+                        insertion: .scale(scale: 0.6).combined(with: .opacity),
+                        removal: .opacity
+                    ))
                 }
             }
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
-            .animation(.easeInOut(duration: 0.18), value: isCompleted)
+            .animation(isCompleted ? FitMotion.bouncy : FitMotion.fade, value: isCompleted)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(isCompleted ? "Mark set incomplete" : "Mark set complete")
@@ -1699,13 +1777,17 @@ private struct RpeRow: View {
                 .foregroundColor(.fitOnSurfaceVariant)
                 .padding(.trailing, 4)
             ForEach(Self.values, id: \.self) { value in
-                Button { rpe = (rpe == value ? nil : value) } label: {
+                Button {
+                    rpe = (rpe == value ? nil : value)
+                    FitHaptics.selection()
+                } label: {
                     Text("\(value)")
                         .font(.footnote.bold())
                         .frame(width: 40, height: 32)
                         .background(rpe == value ? Color.fitPrimary : Color.fitSurfaceHigh)
                         .foregroundStyle(rpe == value ? Color.fitOnPrimary : Color.primary)
                         .clipShape(Capsule())
+                        .animation(FitMotion.fade, value: rpe)
                 }
                 .buttonStyle(.plain)
             }
@@ -1778,13 +1860,13 @@ private func formatRemaining(from now: Date, until endsAt: Date) -> String {
 /// Set once per process; further calls are cheap no-ops.
 private var restTimerAudioSessionConfigured = false
 
-/// Plays a short alert when the rest timer hits 0. Heavy haptic + system
+/// Plays a short alert when the rest timer hits 0. Success haptic + system
 /// "Tink" sound (ID 1057). Audio session is configured to `.playback` with
 /// `.mixWithOthers` so the beep plays alongside music and routes through
 /// whichever output is active — Bluetooth earbuds, AirPods, wired headphones.
 /// This mirrors Android's `ToneGenerator(STREAM_MUSIC, …)` behavior.
 private func playRestTimerEndAlert() {
-    UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+    FitHaptics.success()
     if !restTimerAudioSessionConfigured {
         do {
             try AVAudioSession.sharedInstance().setCategory(
@@ -1825,6 +1907,7 @@ private struct RestTimerSheet: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .foregroundColor(finished ? .accentColor : .primary)
+                    .fitRollingDigits(remaining, countsDown: true)
             }
             // Haptic + beep on completion fires from the parent .task(id:)
             // so it works even when this sheet is closed.
@@ -1834,6 +1917,7 @@ private struct RestTimerSheet: View {
             HStack(spacing: 8) {
                 ForEach(presets, id: \.seconds) { preset in
                     Button(preset.label) {
+                        FitHaptics.selection()
                         endsAt = Date().addingTimeInterval(TimeInterval(preset.seconds))
                     }
                     .buttonStyle(CompactButtonStyle(level: .tonal, fillsWidth: true))

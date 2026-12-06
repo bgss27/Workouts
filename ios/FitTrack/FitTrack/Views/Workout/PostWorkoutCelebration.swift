@@ -12,6 +12,8 @@ struct PostWorkoutCelebration: View {
 
     @State private var trophyScale: CGFloat = 0.6
     @State private var cardScale: CGFloat = 0.85
+    /// 0 → 1 as the three stats count up.
+    @State private var countProgress: Double = 0
     @State private var shareImage: UIImage?
 
     private var hasPRs: Bool { !prs.isEmpty }
@@ -31,9 +33,15 @@ struct PostWorkoutCelebration: View {
                     .multilineTextAlignment(.center)
 
                 StatRow {
-                    SummaryStat(value: "\(summary.durationMinutes)", label: "min")
-                    SummaryStat(value: "\(summary.setCount)", label: "sets")
-                    SummaryStat(value: summary.volumeText, label: summary.unit)
+                    SummaryStat(value: Double(summary.durationMinutes) * countProgress, label: "min") {
+                        String(Int($0.rounded()))
+                    }
+                    SummaryStat(value: Double(summary.setCount) * countProgress, label: "sets") {
+                        String(Int($0.rounded()))
+                    }
+                    SummaryStat(value: summary.volume * countProgress, label: summary.unit) {
+                        WorkoutShareSummary.volumeText($0)
+                    }
                 }
 
                 if summary.streakWeeks > 1 {
@@ -83,13 +91,12 @@ struct PostWorkoutCelebration: View {
             .padding()
         }
         .onAppear {
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.55)) {
-                cardScale = 1.0
-            }
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.5).delay(0.1)) {
-                trophyScale = 1.0
-            }
+            FitHaptics.success()
+            // The card settles, the seal bounces once, the stats count up.
+            // With Reduce Motion all three are simply there.
+            withAnimation(FitMotion.snappy) { cardScale = 1.0 }
+            withAnimation(FitMotion.bouncy?.delay(0.1)) { trophyScale = 1.0 }
+            withAnimation(FitMotion.count?.delay(0.15)) { countProgress = 1 }
         }
         .sheet(isPresented: Binding(get: { shareImage != nil }, set: { if !$0 { shareImage = nil } })) {
             if let shareImage {
@@ -127,12 +134,13 @@ struct PostWorkoutCelebration: View {
 }
 
 private struct SummaryStat: View {
-    let value: String
+    let value: Double
     let label: String
+    let format: (Double) -> String
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(value)
+            CountingText(value: value, format: format)
                 .font(.fitStat)
                 .monospacedDigit()
                 .lineLimit(1)

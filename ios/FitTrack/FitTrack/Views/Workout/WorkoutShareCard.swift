@@ -17,7 +17,10 @@ struct WorkoutShareSummary: Identifiable, Equatable {
     /// Exercise names in workout order; the card shows the first few.
     let exerciseNames: [String]
 
-    var volumeText: String {
+    var volumeText: String { Self.volumeText(volume) }
+
+    /// "850", "4.2k", "12k", "1.2M".
+    static func volumeText(_ volume: Double) -> String {
         switch volume {
         case 1_000_000...: return String(format: "%.1fM", volume / 1_000_000)
         case 10_000...: return String(format: "%.0fk", volume / 1000)

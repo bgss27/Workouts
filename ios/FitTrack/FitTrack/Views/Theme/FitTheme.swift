@@ -265,6 +265,7 @@ struct StatValue: View {
             .minimumScaleFactor(0.6)
             // Past this the number would push the label off the card.
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .fitRollingDigits(value)
     }
 }
 
@@ -347,7 +348,10 @@ struct PillChip: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            FitHaptics.selection()
+            action()
+        } label: {
             HStack(spacing: 6) {
                 if let systemImage { Image(systemName: systemImage).font(.caption.weight(.semibold)) }
                 Text(label).font(.subheadline.weight(.semibold))
@@ -357,6 +361,7 @@ struct PillChip: View {
             .background(selected ? Color.fitPrimary : Color.fitSurfaceHigh)
             .foregroundStyle(selected ? Color.fitOnPrimary : Color.primary)
             .clipShape(Capsule())
+            .animation(FitMotion.fade, value: selected)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
