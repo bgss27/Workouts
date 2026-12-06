@@ -89,10 +89,27 @@ Single branch, also the default: `claude/android-workout-tracker-Vd8Eq`.
   copy remove `Assets.xcassets` from the app's Resources phase, then
   `xcodebuild -target FitTrack -configuration Debug CODE_SIGNING_ALLOWED=NO build`
   (no `-sdk`; the watch target needs its own).
-- Device build: `-destination 'generic/platform=iOS' -allowProvisioningUpdates`,
-  then `xcrun devicectl device install app`. The phone must be unlocked.
-  **Signing of the widget and watch targets has not been exercised yet**;
-  the first signed build will register their bundle ids and the App Group.
+- Device build: `-destination 'generic/platform=iOS'`, then
+  `xcrun devicectl device install app`. The phone must be unlocked; the
+  install fails with "device is locked" or "developer disk image could not
+  be mounted" until it is, so retry for a minute or two.
+- **The full signed build (app + widget + watch) has never succeeded.** It
+  needs three things: the owner accepting the updated Apple Program License
+  Agreement (Xcode cannot create the App Group profile until then), the
+  watchOS platform matching Xcode's SDK, and `-allowProvisioningUpdates`.
+- Until then, an **app-only device build** works with the existing
+  `com.srini.fittrack` profile (HealthKit, no App Group). In the scratch
+  copy: remove `Embed Watch Content`, `Embed Foundation Extensions` and
+  both target dependencies from the app target, delete the
+  `com.apple.security.application-groups` key from
+  `FitTrack/FitTrack.entitlements`, and build without
+  `-allowProvisioningUpdates`. The app runs normally; there is just no
+  widget or watch app.
+- Any iOS build, device included, needs the iOS simulator platform
+  (`xcodebuild -downloadPlatform iOS`). Two sessions downloading it at once
+  collide and the platform disappears; check for another
+  `xcodebuild -downloadPlatform` process first, and chain download, build
+  and install in one command so the build starts the moment it lands.
 - The app sets its own theme (default dark) whatever the system says:
   `xcrun simctl spawn <udid> defaults write com.srini.fittrack theme_mode light|dark|system`,
   then relaunch. `fittrack://start`, `resume` and `log` open the workout
@@ -142,13 +159,15 @@ Shipped on both platforms: feature tiers 1 to 3 (including CSV import,
 shortcuts, widgets, watch apps), the UX review top five, the feature guide
 and What's new, and all four modernize steps (shell and colours, one
 component set, type scale, motion/haptics/charts). The Android phone has
-the latest build. The iPhone does not.
+the latest build. The iPhone has the latest app-only build (no widget, no
+watch app).
 
 Open decisions, waiting on the owner:
 
 - Chart change chip: Android shows percent with "since <date>", iOS shows
   the absolute change ("+29.5 kg"). Recommendation: absolute on both.
-- First signed iOS device build with the widget and watch targets.
+- iOS widget and watch app on the devices: blocked on the owner accepting
+  the Apple Program License Agreement, then the watchOS platform download.
 - Android dependency upgrades that would allow shared-element transitions,
   newer haptics and the Live Update chip (deliberately out of step 4).
 
