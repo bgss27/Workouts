@@ -55,9 +55,9 @@ import kotlin.math.roundToInt
 
 /** How a [LineTrendChart] words the change chip beside its headline number. */
 enum class TrendStats {
-    /** Percent change since the first point: for lifts, where up is good (green). */
+    /** Signed change since the first point ("+29.5 kg"): for lifts, where up is good (green). */
     PROGRESS,
-    /** Absolute change since the first point, neutral: for body metrics, where "better" depends on the goal. */
+    /** Size of the change since the first point, neutral: for body metrics, where "better" depends on the goal. */
     CHANGE,
 }
 
@@ -72,6 +72,8 @@ fun ProgressChart(
     valueSelector: (ProgressDataPoint) -> Double,
     modifier: Modifier = Modifier,
     lineColor: Color = MaterialTheme.colorScheme.primary,
+    /** Weight unit of the values ("kg"), written after the change in the chip. */
+    unit: String? = null,
     /** Mark the best value with a dashed "PR" rule (strength series). */
     showRecord: Boolean = false,
     /** Draw bars from zero instead of a line (volume). */
@@ -84,6 +86,7 @@ fun ProgressChart(
         modifier = modifier,
         lineColor = lineColor,
         stats = TrendStats.PROGRESS,
+        changeUnit = unit,
         dates = dataPoints.map { it.date },
         showRecord = showRecord,
         bars = bars,
@@ -109,7 +112,9 @@ fun LineTrendChart(
     modifier: Modifier = Modifier,
     lineColor: Color = MaterialTheme.colorScheme.primary,
     stats: TrendStats = TrendStats.PROGRESS,
-    formatValue: (Double) -> String = { "%.1f".format(it) },
+    formatValue: (Double) -> String = ::chartNumber,
+    /** Unit written after the change in a [TrendStats.PROGRESS] chip. */
+    changeUnit: String? = null,
     /** Epoch millis for each value, for the date ticks and the callout. */
     dates: List<Long>? = null,
     showRecord: Boolean = false,
@@ -145,14 +150,21 @@ fun LineTrendChart(
             )
             if (values.size >= 2) {
                 val delta = latest - first
-                val chipText = when (stats) {
-                    TrendStats.PROGRESS -> "%.1f%%".format(if (first > 0) kotlin.math.abs(delta) / first * 100 else 0.0)
-                    TrendStats.CHANGE -> formatValue(kotlin.math.abs(delta))
+                val amount = formatValue(kotlin.math.abs(delta))
+                // A lift that moved by less than the display rounds to is "No change".
+                val flat = stats == TrendStats.PROGRESS && kotlin.math.abs(delta) < 0.05
+                val direction = if (flat || delta == 0.0) 0 else if (delta > 0) 1 else -1
+                val chipText = when {
+                    flat -> "No change"
+                    stats == TrendStats.PROGRESS ->
+                        (if (delta > 0) "+" else "\u2212") + amount + (changeUnit?.let { " $it" } ?: "")
+                    else -> amount
                 }
                 ChangeChip(
                     text = chipText,
-                    direction = if (delta > 0) 1 else if (delta < 0) -1 else 0,
-                    positive = stats == TrendStats.PROGRESS && delta > 0,
+                    spokenAmount = amount + (changeUnit?.let { " $it" } ?: ""),
+                    direction = direction,
+                    positive = stats == TrendStats.PROGRESS && direction > 0,
                     modifier = Modifier.align(Alignment.CenterVertically),
                 )
                 if (pointDates != null) {
@@ -378,6 +390,8 @@ fun LineTrendChart(
 @Composable
 private fun ChangeChip(
     text: String,
+    /** The amount without its sign, for the screen reader. */
+    spokenAmount: String,
     /** 1 up, -1 down, 0 flat. */
     direction: Int,
     positive: Boolean,
@@ -387,8 +401,8 @@ private fun ChangeChip(
     val ink = if (positive) FitTrackTheme.colors.success else scheme.onSurfaceVariant
     val fill = if (positive) FitTrackTheme.colors.success.copy(alpha = 0.16f) else scheme.surfaceContainerHigh
     val spoken = when {
-        direction > 0 -> "Up $text"
-        direction < 0 -> "Down $text"
+        direction > 0 -> "Up $spokenAmount"
+        direction < 0 -> "Down $spokenAmount"
         else -> "No change"
     }
     Row(
@@ -491,6 +505,14 @@ internal fun axisLabel(value: Double, step: Double, axisMax: Double): String = w
     step >= 0.1 -> "%.1f".format(value)
     else -> "%.2f".format(value)
 }
+
+/** "102.5", "100", "4,250": at most one decimal, and none from 1,000 up. */
+internal fun chartNumber(value: Double): String =
+    if (kotlin.math.abs(value) >= 1000) {
+        "%,.0f".format(value)
+    } else {
+        "%.1f".format(value).removeSuffix(".0").removeSuffix(",0")
+    }
 
 private fun formatDay(millis: Long): String =
     SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(millis))

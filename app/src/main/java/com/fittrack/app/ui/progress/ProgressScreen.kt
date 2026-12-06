@@ -86,6 +86,7 @@ fun ProgressScreen(
                                 dataPoints = displayedData,
                                 label = "Estimated 1RM ($unit) - ${selectedExercise!!.name}",
                                 valueSelector = { WeightUnits.fromKg(it.estimated1RM, unit) },
+                                unit = unit,
                                 showRecord = true,
                             )
                             HorizontalDivider()
@@ -93,6 +94,7 @@ fun ProgressScreen(
                                 dataPoints = displayedData,
                                 label = "Total Volume ($unit)",
                                 valueSelector = { WeightUnits.fromKg(it.totalVolume, unit) },
+                                unit = unit,
                                 bars = true,
                             )
                         }

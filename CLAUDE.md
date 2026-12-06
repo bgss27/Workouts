@@ -144,7 +144,8 @@ where they can.
   system Reduce Motion / "Remove animations" setting is on. Call sites name
   the event (`setDone`, `success`, `selection`), not the generator.
 - Text must survive the largest system text size; numbers scale too.
-- Charts: headline number with a change chip, line over a gradient, dashed
+- Charts: headline number with a change chip showing the absolute change
+  ("+29.5 kg", never a percentage), line over a gradient, dashed
   PR rule on strength series, rounded volume bars, drag to scrub, and
   "Log one more session to see a trend." under two points.
 - The feature guide and "What's new" list live in `FeatureCatalog`
@@ -164,8 +165,6 @@ watch app).
 
 Open decisions, waiting on the owner:
 
-- Chart change chip: Android shows percent with "since <date>", iOS shows
-  the absolute change ("+29.5 kg"). Recommendation: absolute on both.
 - iOS widget and watch app on the devices: blocked on the owner accepting
   the Apple Program License Agreement, then the watchOS platform download.
 - Android dependency upgrades that would allow shared-element transitions,
@@ -175,8 +174,7 @@ Known rough edges:
 
 - Android: the Home tab does nothing when My Plan was opened from Home's
   setup card; Insights can show a spinner for about 30 s on the emulator;
-  the streak flame bounces on cold start; chart headline keeps a stray
-  decimal ("4920.0"); chart date ticks repeat when every point is on one
+  the streak flame bounces on cold start; chart date ticks repeat when every point is on one
   day; Android lost the Current / Best / Change row under the chart.
 - Body fat accepts impossible values (for example 1880%); seen on one
   platform, check both.
