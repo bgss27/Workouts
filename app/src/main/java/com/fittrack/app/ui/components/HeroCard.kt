@@ -15,10 +15,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.fittrack.app.ui.theme.HeroGradientEnd
 import com.fittrack.app.ui.theme.HeroGradientStart
+import com.fittrack.app.ui.theme.Numeric
 import com.fittrack.app.ui.theme.VoltInk
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,7 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 /**
  * A gradient "hero" surface for headline stats. Two soft translucent circles
  * sit behind the content for a bit of depth without competing with text.
- * Content is drawn in white; use [HeroStat] for the number/label pairs.
+ * Content is drawn in ink; use [HeroStatRow] for the number/label pairs.
  */
 @Composable
 fun HeroCard(
@@ -64,28 +65,33 @@ fun HeroCard(
     }
 }
 
-/** Big number + small caps label, white-on-gradient, for use inside [HeroCard]. */
+/**
+ * Number + small caps label pairs in ink on the lime gradient, for use inside
+ * [HeroCard]. Side by side in [columns] equal columns; stacked when the text
+ * size setting makes a numeral too wide for its column (see [StatRow]).
+ */
 @Composable
-fun HeroStat(
-    value: String,
-    label: String,
+fun HeroStatRow(
+    stats: List<Stat>,
     modifier: Modifier = Modifier,
+    columns: Int = stats.size,
+    valueStyle: TextStyle = Numeric.stat,
+    align: Alignment.Horizontal = Alignment.CenterHorizontally,
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+    StatRow(
+        stats = stats,
         modifier = modifier,
-    ) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.displaySmall,
-            color = VoltInk,
-            maxLines = 1,
-        )
-        Text(
-            text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = VoltInk.copy(alpha = 0.75f),
-            textAlign = TextAlign.Center,
-        )
-    }
+        columns = columns,
+        valueStyle = valueStyle,
+        valueColor = VoltInk,
+        labelColor = HeroInkMuted,
+        align = align,
+    )
 }
+
+/**
+ * Secondary ink on the lime hero. The theme's onSurfaceVariant is tuned for
+ * the dark and light canvases and does not read on lime, so the hero keeps a
+ * softened ink of its own.
+ */
+val HeroInkMuted: Color = VoltInk.copy(alpha = 0.75f)

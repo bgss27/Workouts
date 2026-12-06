@@ -55,12 +55,12 @@ fun SuggestionCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = suggestion.title,
-                    style = MaterialTheme.typography.titleSmall
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = suggestion.description,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

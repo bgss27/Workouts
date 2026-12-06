@@ -11,8 +11,8 @@ struct ExerciseImageGalleryView: View {
     var body: some View {
         if imageURLs.isEmpty {
             VStack(spacing: 4) {
-                Image(systemName: "photo").font(.title2).foregroundColor(.secondary)
-                Text("No images available").font(.caption).foregroundColor(.secondary)
+                Image(systemName: "photo").font(.title2).foregroundColor(.fitOnSurfaceVariant)
+                Text("No images available").font(.fitSupporting).foregroundColor(.fitOnSurfaceVariant)
             }
             .frame(maxWidth: .infinity, minHeight: 100)
             .background(Color.fitSurfaceHigh)
@@ -28,7 +28,7 @@ struct ExerciseImageGalleryView: View {
                             case .success(let image):
                                 image.resizable().aspectRatio(contentMode: .fit)
                             case .failure:
-                                Image(systemName: "photo").foregroundColor(.secondary)
+                                Image(systemName: "photo").foregroundColor(.fitOnSurfaceVariant)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                             @unknown default:
                                 EmptyView()
@@ -46,8 +46,8 @@ struct ExerciseImageGalleryView: View {
                         .foregroundColor(.accentColor)
                     Spacer()
                     Text("Swipe to compare")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .font(.fitMeta)
+                        .foregroundColor(.fitOnSurfaceVariant)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)

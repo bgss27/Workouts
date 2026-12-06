@@ -112,7 +112,7 @@ struct FeatureEntryText: View {
                     }
                 }
                 Text(entry.summary)
-                    .font(.caption)
+                    .font(.fitSupporting)
                     .foregroundStyle(Color.fitOnSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -147,7 +147,7 @@ fun UpgradeScreen(
                         text = finePrint(selectedTier, yearlyTrialDuration, proManager.getYearlyPrice()),
                         style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -194,7 +194,7 @@ private fun UpgradeHeader(isPro: Boolean) {
             else FeatureCatalog.UPGRADE_HEADLINE,
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -231,7 +231,7 @@ private fun FeatureRow(feature: FeatureItem) {
             Text(
                 feature.description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -285,7 +285,7 @@ private fun TierCard(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -298,7 +298,7 @@ private fun TierCard(
                 Text(
                     text = pricePeriod.trim(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -342,7 +342,7 @@ private fun DebugProToggle(isPro: Boolean, onToggle: () -> Unit) {
                 Text(
                     "Debug build only",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Switch(checked = isPro, onCheckedChange = { onToggle() })

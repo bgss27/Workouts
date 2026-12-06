@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.fittrack.app.ui.theme.tabular
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fittrack.app.di.AppModule
 import androidx.compose.foundation.background
@@ -165,13 +166,13 @@ fun RoutineDetailScreen(
                                 Text(
                                     text = exercise?.muscleGroup?.displayName ?: "",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                                 Text(
                                     text = "${routineExercise.suggestedSets} sets",
-                                    style = MaterialTheme.typography.titleSmall,
+                                    style = MaterialTheme.typography.titleSmall.tabular(),
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
@@ -180,7 +181,7 @@ fun RoutineDetailScreen(
                                         exercise.trackingMode.usesDuration && !exercise.trackingMode.usesDistance -> "${routineExercise.suggestedReps} sec"
                                         else -> routineExercise.suggestedReps
                                     },
-                                    style = MaterialTheme.typography.bodySmall
+                                    style = MaterialTheme.typography.bodySmall.tabular()
                                 )
                                 AssistChip(
                                     onClick = { restPickerFor = routineExercise },
@@ -191,10 +192,11 @@ fun RoutineDetailScreen(
                                         Text(
                                             "Rest " + WorkoutPrefs.formatRest(routineExercise.restSeconds ?: defaultRest) +
                                                 if (routineExercise.restSeconds == null) "" else " ·",
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelSmall.tabular(),
                                         )
                                     },
-                                    modifier = Modifier.height(28.dp),
+                                    // A minimum, so the chip grows with the text size setting.
+                                    modifier = Modifier.heightIn(min = 28.dp),
                                 )
                             }
                         }

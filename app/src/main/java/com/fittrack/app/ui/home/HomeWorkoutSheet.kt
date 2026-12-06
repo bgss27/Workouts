@@ -48,7 +48,7 @@ fun HomeWorkoutSheet(
             Text(
                 text = "Pick the muscle group you want to train and what equipment you've got. We'll build a quick session from the catalog.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
             )
 
@@ -89,7 +89,7 @@ fun HomeWorkoutSheet(
             Text(
                 text = "Tip: leaving everything off won't generate anything. Bodyweight covers most exercises at home.",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
             )
 

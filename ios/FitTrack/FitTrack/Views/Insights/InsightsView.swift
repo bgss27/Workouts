@@ -53,8 +53,8 @@ struct InsightsView: View {
             HStack(spacing: 12) {
                 IconBadge(systemName: "chart.bar.fill", tint: .fitSecondary, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Weekly volume").font(.subheadline.bold()).foregroundStyle(Color.primary)
-                    Text(volumeSummary).font(.caption).foregroundStyle(Color.fitOnSurfaceVariant)
+                    Text("Weekly volume").font(.fitRowTitle).foregroundStyle(Color.primary)
+                    Text(volumeSummary).font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                 }
                 Spacer()
                 SmallChevron()
@@ -67,9 +67,9 @@ struct InsightsView: View {
 
     private var emptyView: some View {
         VStack(spacing: 12) {
-            Image(systemName: "brain.head.profile").font(.system(size: 48)).opacity(0.3)
+            Image(systemName: "brain.head.profile").fitScaledFont(48).foregroundStyle(Color.fitOnSurfaceVariant.opacity(0.5))
             Text("No data for analysis").font(.headline)
-            Text("Complete a few workouts first").font(.caption).opacity(0.6)
+            Text("Complete a few workouts first").font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
         }
         .padding(32)
     }
@@ -97,26 +97,26 @@ struct InsightsView: View {
         Button { selectedInsight = insight } label: {
             HStack {
                 VStack(alignment: .leading) {
-                    Text(insight.muscleGroup.displayName).font(.subheadline.bold())
+                    Text(insight.muscleGroup.displayName).font(.fitRowTitle)
                     HStack(spacing: 12) {
-                        Text(insight.strengthTrend.rawValue).font(.caption)
+                        Text(insight.strengthTrend.rawValue).font(.fitSupporting)
                             .foregroundColor(trendColor(insight.strengthTrend))
                         Text("\(String(format: "%.0f", insight.weeklyVolumeSets)) sets/wk")
-                            .font(.caption).opacity(0.6)
+                            .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                         if insight.isPlateaued {
-                            Text("Plateaued").font(.caption).foregroundColor(.fitTrackWarning)
+                            Text("Plateaued").font(.fitSupporting).foregroundColor(.fitTrackWarning)
                         }
                     }
                     if !insight.recommendations.isEmpty {
                         Text("\(insight.recommendations.count) recommendations")
-                            .font(.caption2).foregroundColor(.accentColor)
+                            .font(.fitMeta).foregroundColor(.accentColor)
                     }
                 }
                 Spacer()
                 VStack {
-                    Text("\(Int(insight.overallScore))").font(.title2.bold())
+                    Text("\(Int(insight.overallScore))").font(.fitStat).monospacedDigit()
                         .foregroundColor(scoreColor(insight.overallScore))
-                    Text("Score").font(.caption2).opacity(0.5)
+                    Text("Score").font(.fitMeta).foregroundStyle(Color.fitOnSurfaceVariant)
                 }
             }
             .padding()
@@ -132,16 +132,16 @@ struct InsightsView: View {
             HStack(spacing: 8) {
                 Image(systemName: "lock.fill").foregroundColor(.accentColor)
                 Text("\(lockedNames.count) more insights with Pro")
-                    .font(.subheadline.bold())
+                    .font(.fitRowTitle)
             }
             Text("Unlock plateau detection, frequency analysis, and personalized recommendations for \(preview)\(suffix).")
-                .font(.caption)
-                .opacity(0.7)
+                .font(.fitSupporting)
+                .foregroundStyle(Color.fitOnSurfaceVariant)
             NavigationLink {
                 UpgradeView()
             } label: {
                 Label("Unlock with Pro", systemImage: "star.fill")
-                    .font(.caption.bold())
+                    .font(.fitSupportingStrong)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .accentFill()
@@ -154,15 +154,15 @@ struct InsightsView: View {
 
     private var paywallFooter: some View {
         VStack(spacing: 8) {
-            Text("Like this preview?").font(.subheadline.bold())
+            Text("Like this preview?").font(.fitRowTitle)
             Text("Unlock insights for every muscle group with Pro.")
-                .font(.caption).opacity(0.7)
+                .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                 .multilineTextAlignment(.center)
             NavigationLink {
                 UpgradeView()
             } label: {
                 Label("Upgrade to Pro", systemImage: "star.fill")
-                    .font(.caption.bold())
+                    .font(.fitSupportingStrong)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .accentFill()
@@ -192,7 +192,7 @@ struct InsightsView: View {
                 Label(insight.recoveryStatus.rawValue, systemImage: "heart.fill")
                     .foregroundColor(fatigueColor(insight.fatigueScore))
             }
-            .font(.caption)
+            .font(.fitSupporting)
             .padding()
             .fitCard()
 
@@ -200,7 +200,7 @@ struct InsightsView: View {
                 HStack {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.fitTrackWarning)
                     Text("Plateau detected (\(insight.plateauDurationSessions) sessions)")
-                        .font(.caption)
+                        .font(.fitSupporting)
                 }
                 .padding()
                 .fitCard(tint: Color.fitTrackWarning)
@@ -208,18 +208,18 @@ struct InsightsView: View {
 
             // Recommendations
             if !insight.recommendations.isEmpty {
-                Text("ML Recommendations").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                Text("ML Recommendations").font(.fitSectionTitle).frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(insight.recommendations) { rec in
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: recIcon(rec.type))
                             .foregroundColor(recColor(rec.type))
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
-                                Text(rec.title).font(.subheadline.bold())
+                                Text(rec.title).font(.fitRowTitle)
                                 Spacer()
-                                Text("\(Int(rec.confidence * 100))%").font(.caption2).opacity(0.5)
+                                Text("\(Int(rec.confidence * 100))%").font(.fitMeta).foregroundStyle(Color.fitOnSurfaceVariant)
                             }
-                            Text(rec.description).font(.caption).opacity(0.7)
+                            Text(rec.description).font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                         }
                     }
                     .padding()
@@ -229,25 +229,25 @@ struct InsightsView: View {
 
             // Exercise insights
             if !insight.exerciseInsights.isEmpty {
-                Text("Per-Exercise Analysis").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                Text("Per-Exercise Analysis").font(.fitSectionTitle).frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(insight.exerciseInsights) { ex in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text(ex.exerciseName).font(.subheadline.bold())
+                            Text(ex.exerciseName).font(.fitRowTitle)
                             Spacer()
                             Image(systemName: trendIcon(ex.strengthTrend))
                                 .foregroundColor(trendColor(ex.strengthTrend))
                         }
                         HStack {
-                            Text("1RM: \(String(format: "%.1f", ex.estimated1RM))kg").font(.caption)
-                            Text("Best: \(String(format: "%.1f", ex.bestWeight))kg").font(.caption)
+                            Text("1RM: \(String(format: "%.1f", ex.estimated1RM))kg").font(.fitSupporting)
+                            Text("Best: \(String(format: "%.1f", ex.bestWeight))kg").font(.fitSupporting)
                         }
                         if ex.rSquared > 0.2 && ex.predicted1RMNext > ex.estimated1RM {
                             Text("Predicted: \(String(format: "%.1f", ex.predicted1RMNext))kg (\(Int(ex.rSquared * 100))%)")
-                                .font(.caption2).foregroundColor(.fitTrackSuccess)
+                                .font(.fitMeta).foregroundColor(.fitTrackSuccess)
                         }
-                        if ex.isPlateaued { Text("Plateaued").font(.caption2).foregroundColor(.fitTrackWarning) }
-                        Text("\(ex.sessionCount) sessions").font(.caption2).opacity(0.5)
+                        if ex.isPlateaued { Text("Plateaued").font(.fitMeta).foregroundColor(.fitTrackWarning) }
+                        Text("\(ex.sessionCount) sessions").font(.fitMeta).foregroundStyle(Color.fitOnSurfaceVariant)
                     }
                     .padding()
                     .fitCard()
@@ -258,8 +258,8 @@ struct InsightsView: View {
 
     private func scoreItem(_ label: String, _ value: String, _ color: Color) -> some View {
         VStack {
-            Text(value).font(.headline).foregroundColor(color)
-            Text(label).font(.caption2).opacity(0.6)
+            Text(value).font(.system(.title3, design: .rounded).bold()).monospacedDigit().foregroundColor(color)
+            Text(label).font(.fitMeta).foregroundStyle(Color.fitOnSurfaceVariant)
         }
         .frame(maxWidth: .infinity)
     }

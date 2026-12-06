@@ -36,7 +36,7 @@ struct CsvImportSheet: View {
                     if !plan.newNames.isEmpty {
                         Text(plan.newNames.prefix(6).joined(separator: ", ")
                              + (plan.newNames.count > 6 ? " and \(plan.newNames.count - 6) more" : ""))
-                            .font(.caption)
+                            .font(.fitSupporting)
                             .foregroundStyle(Color.fitOnSurfaceVariant)
                     }
                 }

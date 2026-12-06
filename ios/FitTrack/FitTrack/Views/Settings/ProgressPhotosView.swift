@@ -122,7 +122,7 @@ struct ProgressPhotosView: View {
                 Label("No progress photos yet", systemImage: "camera.fill")
                     .font(.subheadline.weight(.semibold))
                 Text("Take one every few weeks in the same light and pose. Photos stay on this device in the app's own folder and are never uploaded.")
-                    .font(.caption).foregroundStyle(Color.fitOnSurfaceVariant)
+                    .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
             }
         }
         .padding(.horizontal, Fit.gutter)
@@ -133,7 +133,7 @@ struct ProgressPhotosView: View {
             if compareMode {
                 Text(compareSelection.isEmpty ? "Tap two photos to compare them side by side."
                      : "Now tap the second photo.")
-                    .font(.caption).foregroundStyle(Color.fitOnSurfaceVariant)
+                    .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                     .padding(.horizontal, Fit.gutter)
             }
             ForEach(monthGroups, id: \.0) { month, items in
@@ -215,7 +215,7 @@ private struct PhotoTile: View {
                 Text(photo.takenAt.formatted(.dateTime.day().month(.abbreviated)))
                     .font(.caption2.weight(.semibold))
                 Text(photo.pose.displayName)
-                    .font(.caption2)
+                    .font(.fitMeta)
                     .opacity(0.85)
             }
             .foregroundStyle(.white)
@@ -320,13 +320,13 @@ private struct PhotoViewer: View {
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
                         } else {
-                            Image(systemName: "photo").font(.largeTitle).foregroundStyle(.secondary)
+                            Image(systemName: "photo").font(.largeTitle).foregroundStyle(Color.fitOnSurfaceVariant)
                         }
                         VStack(spacing: 4) {
                             Text(photo.takenAt.formatted(date: .long, time: .omitted)).font(.subheadline.weight(.semibold))
-                            Text(photo.pose.displayName).font(.caption).opacity(0.7)
+                            Text(photo.pose.displayName).font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                             if let notes = photo.notes {
-                                Text(notes).font(.caption).multilineTextAlignment(.center).padding(.horizontal)
+                                Text(notes).font(.fitSupporting).multilineTextAlignment(.center).padding(.horizontal)
                             }
                         }
                         .foregroundStyle(.white)
@@ -401,7 +401,7 @@ private struct ComparePhotosView: View {
                 }
                 .fitControlShape()
             Text(photo.takenAt.formatted(date: .abbreviated, time: .omitted)).font(.caption.weight(.semibold))
-            Text(photo.pose.displayName).font(.caption2).foregroundStyle(.secondary)
+            Text(photo.pose.displayName).font(.fitMeta).foregroundStyle(Color.fitOnSurfaceVariant)
         }
     }
 }

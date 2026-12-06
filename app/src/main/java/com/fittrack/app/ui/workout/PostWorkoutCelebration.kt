@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -11,7 +13,9 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Share
 import com.fittrack.app.share.ShareSummary
 import com.fittrack.app.ui.components.PrimaryButton
-import com.fittrack.app.ui.components.StatValue
+import com.fittrack.app.ui.components.Stat
+import com.fittrack.app.ui.components.StatRow
+import com.fittrack.app.ui.theme.tabular
 import com.fittrack.app.ui.components.TonalButton
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.*
@@ -107,6 +111,9 @@ fun PostWorkoutCelebration(
             ) {
                 Column(
                     modifier = Modifier
+                        // Scrolls rather than clipping when large text makes
+                        // the card taller than the screen.
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 24.dp, vertical = 28.dp)
                         .widthIn(max = 360.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -130,14 +137,17 @@ fun PostWorkoutCelebration(
                     )
                     if (summary != null) {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                        ) {
-                            StatValue(value = "${summary.durationMinutes}", label = "min", align = Alignment.CenterHorizontally)
-                            StatValue(value = "${summary.setCount}", label = "sets", align = Alignment.CenterHorizontally)
-                            StatValue(value = summary.volumeText, label = "volume", align = Alignment.CenterHorizontally)
-                        }
+                        // volumeText is "4.2k kg": the number is the stat,
+                        // the unit joins its label so three columns fit.
+                        val volumeNumber = summary.volumeText.substringBeforeLast(' ')
+                        val volumeUnit = summary.volumeText.substringAfterLast(' ', "")
+                        StatRow(
+                            stats = listOf(
+                                Stat("${summary.durationMinutes}", "min"),
+                                Stat("${summary.setCount}", "sets"),
+                                Stat(volumeNumber, if (volumeUnit.isEmpty() || volumeUnit == volumeNumber) "volume" else "volume ($volumeUnit)"),
+                            ),
+                        )
                         if (summary.streakWeeks > 0) {
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
@@ -157,7 +167,7 @@ fun PostWorkoutCelebration(
                         Text(
                             text = "+${prs.size - 3} more",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                     }
@@ -200,20 +210,20 @@ private fun PrRow(pr: PRResult, displayUnit: String) {
                 )
                 Text(
                     text = "Previous: ${WeightUnits.format(pr.previousBest1RM, displayUnit)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    style = MaterialTheme.typography.labelSmall.tabular(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = WeightUnits.format(pr.newBest1RM, displayUnit),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.tabular(),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
                     text = "+${WeightUnits.format(pr.delta, displayUnit)}",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tabular(),
                     color = MaterialTheme.colorScheme.primary,
                 )
             }

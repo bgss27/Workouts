@@ -49,7 +49,7 @@ struct ExercisesView: View {
                                     .font(.headline)
                                 Spacer()
                                 Text("\(exercises.count)")
-                                    .font(.caption)
+                                    .font(.fitSupporting)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 2)
                                     .background(Color.accentColor.opacity(0.15))
@@ -60,8 +60,8 @@ struct ExercisesView: View {
                 } else {
                     Section {
                         Text("\(filteredExercises.count) exercises")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                            .font(.fitSupporting)
+                            .foregroundColor(.fitOnSurfaceVariant)
                     }
                     ForEach(filteredExercises.sorted { $0.name < $1.name }, id: \.self) { exercise in
                         customAwareRow(exercise)
@@ -193,15 +193,15 @@ struct ExerciseRow: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(exercise.name)
-                            .font(.subheadline.bold())
+                            .font(.fitRowTitle)
                             .foregroundColor(.primary)
                         HStack(spacing: 6) {
                             Text(exercise.muscleGroup.displayName)
-                                .font(.caption)
+                                .font(.fitSupporting)
                                 .foregroundColor(.accentColor)
                             if let symbol = exercise.trackingMode.symbol {
                                 Label(exercise.trackingMode.displayName, systemImage: symbol)
-                                    .font(.caption2)
+                                    .font(.fitMeta)
                                     .foregroundStyle(Color.fitOnSurfaceVariant)
                             }
                             if exercise.isCustom {
@@ -216,8 +216,8 @@ struct ExerciseRow: View {
                     }
                     Spacer()
                     Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                        .font(.fitSupporting)
+                        .foregroundColor(.fitOnSurfaceVariant)
                 }
             }
             .buttonStyle(.plain)
@@ -237,59 +237,59 @@ struct ExerciseRow: View {
                     // Muscles
                     HStack(spacing: 8) {
                         Circle().fill(Color.accentColor).frame(width: 10, height: 10)
-                        Text("Primary:").font(.caption.bold())
-                        Text(exercise.muscleGroup.displayName).font(.caption)
+                        Text("Primary:").font(.fitSupportingStrong)
+                        Text(exercise.muscleGroup.displayName).font(.fitSupporting)
                     }
                     HStack(spacing: 8) {
                         Circle().fill(Color.teal).frame(width: 10, height: 10)
-                        Text("Secondary:").font(.caption.bold())
+                        Text("Secondary:").font(.fitSupportingStrong)
                         Text(exercise.secondaryMuscleGroup?.displayName ?? "None")
-                            .font(.caption).foregroundColor(exercise.secondaryMuscleGroup != nil ? .primary : .secondary)
+                            .font(.fitSupporting).foregroundColor(exercise.secondaryMuscleGroup != nil ? .primary : .fitOnSurfaceVariant)
                     }
                     HStack(spacing: 8) {
-                        Image(systemName: "info.circle.fill").font(.caption2).foregroundColor(.secondary)
-                        Text("Type:").font(.caption.bold())
-                        Text(exercise.secondaryMuscleGroup != nil ? "Compound" : "Isolation").font(.caption)
+                        Image(systemName: "info.circle.fill").font(.fitMeta).foregroundColor(.fitOnSurfaceVariant)
+                        Text("Type:").font(.fitSupportingStrong)
+                        Text(exercise.secondaryMuscleGroup != nil ? "Compound" : "Isolation").font(.fitSupporting)
                     }
 
                     // How to perform
-                    Text("How to Perform").font(.caption.bold())
+                    Text("How to Perform").font(.fitSupportingStrong)
                     ForEach(Array(guide.steps.enumerated()), id: \.0) { i, step in
                         HStack(alignment: .top, spacing: 4) {
-                            Text("\(i + 1).").font(.caption.bold()).foregroundColor(.accentColor)
-                            Text(step).font(.caption)
+                            Text("\(i + 1).").font(.fitSupportingStrong).foregroundColor(.accentColor)
+                            Text(step).font(.fitSupporting)
                         }
                     }
 
                     // Breathing
                     HStack(spacing: 6) {
-                        Image(systemName: "wind").font(.caption2).foregroundColor(.teal)
-                        Text("Breathing:").font(.caption.bold())
+                        Image(systemName: "wind").font(.fitMeta).foregroundColor(.teal)
+                        Text("Breathing:").font(.fitSupportingStrong)
                     }
-                    Text(guide.breathingCue).font(.caption).padding(.leading, 20)
+                    Text(guide.breathingCue).font(.fitSupporting).padding(.leading, 20)
 
                     // Tempo
                     HStack(spacing: 6) {
-                        Image(systemName: "timer").font(.caption2).foregroundColor(.orange)
-                        Text("Tempo:").font(.caption.bold())
-                        Text(guide.tempo).font(.caption)
+                        Image(systemName: "timer").font(.fitMeta).foregroundColor(.orange)
+                        Text("Tempo:").font(.fitSupportingStrong)
+                        Text(guide.tempo).font(.fitSupporting)
                         if guide.tempo.contains("-") {
-                            Text("(ecc-pause-con)").font(.caption2).foregroundColor(.secondary)
+                            Text("(ecc-pause-con)").font(.fitMeta).foregroundColor(.fitOnSurfaceVariant)
                         }
                     }
 
                     // Common mistakes
-                    Text("Common Mistakes").font(.caption.bold()).foregroundColor(.red)
+                    Text("Common Mistakes").font(.fitSupportingStrong).foregroundColor(.red)
                     ForEach(guide.commonMistakes, id: \.self) { mistake in
                         HStack(alignment: .top, spacing: 4) {
-                            Text("✗").font(.caption).foregroundColor(.red)
-                            Text(mistake).font(.caption)
+                            Text("✗").font(.fitSupporting).foregroundColor(.red)
+                            Text(mistake).font(.fitSupporting)
                         }
                     }
 
                     // Muscles worked chips
                     HStack(spacing: 6) {
-                        Text("Muscles:").font(.caption.bold())
+                        Text("Muscles:").font(.fitSupportingStrong)
                         Text(exercise.muscleGroup.displayName)
                             .font(.caption2.bold())
                             .padding(.horizontal, 8).padding(.vertical, 3)

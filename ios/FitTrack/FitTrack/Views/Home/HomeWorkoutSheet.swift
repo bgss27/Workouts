@@ -30,8 +30,8 @@ struct HomeWorkoutSheet: View {
             Form {
                 Section {
                     Text("Pick the muscle group you want to train and what equipment you've got. We'll build a quick session from the catalog.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                        .font(.fitSupporting)
+                        .foregroundColor(.fitOnSurfaceVariant)
                 }
 
                 Section("Muscle group") {
@@ -54,7 +54,7 @@ struct HomeWorkoutSheet: View {
                         } label: {
                             HStack {
                                 Image(systemName: selectedEquipment.contains(eq) ? "checkmark.circle.fill" : "circle")
-                                    .foregroundColor(selectedEquipment.contains(eq) ? .accentColor : .secondary)
+                                    .foregroundColor(selectedEquipment.contains(eq) ? .accentColor : .fitOnSurfaceVariant)
                                 Text(eq.displayName)
                                     .foregroundColor(.primary)
                                 Spacer()
@@ -63,14 +63,14 @@ struct HomeWorkoutSheet: View {
                         .buttonStyle(.plain)
                     }
                     Text("Tip: leaving everything off won't generate anything. Bodyweight covers most exercises at home.")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .font(.fitMeta)
+                        .foregroundColor(.fitOnSurfaceVariant)
                 }
 
                 if let warning = warningMessage {
                     Section {
                         Text(warning)
-                            .font(.caption)
+                            .font(.fitSupporting)
                             .foregroundColor(.orange)
                     }
                 }

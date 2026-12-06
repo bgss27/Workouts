@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.fittrack.app.data.repository.ExerciseImageRepository
@@ -45,6 +46,7 @@ import com.fittrack.app.domain.analysis.ProgressionAdvisor
 import androidx.compose.material.icons.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Flag
 import com.fittrack.app.ui.theme.FitTrackTheme
+import com.fittrack.app.ui.theme.Numeric
 
 data class SetData(
     val id: Long = 0,
@@ -93,6 +95,7 @@ data class SetData(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExerciseCard(
     exerciseName: String,
@@ -239,11 +242,8 @@ fun ExerciseCard(
                 Column(modifier = Modifier.padding(horizontal = 10.dp)) {
                     // One chip row: rest length, the carry-over note, and the
                     // "How to" toggle.
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    val wrapChips = LocalDensity.current.fontScale >= 1.3f
+                    val chips: @Composable RowScope.() -> Unit = {
                         if (onRestClick != null && restSeconds != null) {
                             AssistChip(
                                 onClick = onRestClick,
@@ -273,7 +273,9 @@ fun ExerciseCard(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 },
-                                modifier = Modifier.weight(1f, fill = false),
+                                // In the one-line row the note shrinks to fit;
+                                // when wrapping it keeps its width and moves down.
+                                modifier = if (wrapChips) Modifier else Modifier.weight(1f, fill = false),
                             )
                         }
                         if (cues.isNotEmpty() || hasForm) {
@@ -286,6 +288,21 @@ fun ExerciseCard(
                                 label = { Text("How to", style = MaterialTheme.typography.labelMedium, maxLines = 1) },
                             )
                         }
+                    }
+                    // At large text sizes the chips wrap onto a second line
+                    // instead of squeezing the note down to "Add…".
+                    if (wrapChips) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) { chips() }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            content = chips,
+                        )
                     }
                     if (editingNote && onNotesChange != null) {
                         ExerciseNoteEditor(
@@ -519,7 +536,7 @@ private fun ProgressionTargetChip(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = suggestion.label(weightUnit),
-                style = MaterialTheme.typography.labelLarge,
+                style = Numeric.detail,
                 fontWeight = FontWeight.Bold,
                 color = tint,
             )
@@ -527,7 +544,8 @@ private fun ProgressionTargetChip(
                 text = suggestion.reason,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         if (onApply != null) {

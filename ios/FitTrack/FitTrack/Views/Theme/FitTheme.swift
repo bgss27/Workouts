@@ -97,6 +97,69 @@ enum Fit {
     static let cardPadding: CGFloat = 16
 }
 
+// MARK: - Type scale
+//
+// Every text in `Views/` uses a Dynamic Type style, so it follows the
+// system text-size setting. Numbers are SF Rounded with fixed-width digits.
+//
+//   Section heading   fitSectionTitle   title3 semibold (20)
+//   Row or card title fitRowTitle       body semibold (17)
+//   Supporting text   fitSupporting     subheadline (15), secondary colour
+//   Meta, units       fitMeta           footnote (13)
+//   Overline, badges  fitOverline       caption semibold (12), tracked
+//   Hero stat         fitHeroStat       largeTitle rounded bold (34)
+//   Tile stat, timers fitStat           title rounded bold (28)
+//   Set-row numerals  fitSetNumber      title3 rounded semibold (20)
+
+extension Font {
+    static let fitSectionTitle = Font.title3.weight(.semibold)
+    static let fitRowTitle = Font.body.weight(.semibold)
+    static let fitSupporting = Font.subheadline
+    /// Supporting text that needs emphasis (inline labels, small buttons).
+    static let fitSupportingStrong = Font.subheadline.weight(.semibold)
+    static let fitMeta = Font.footnote
+    static let fitOverline = Font.caption.weight(.semibold)
+
+    /// The one key number of a screen or hero card.
+    static let fitHeroStat = Font.system(.largeTitle, design: .rounded).bold()
+    /// Stat rows and running timers.
+    static let fitStat = Font.system(.title, design: .rounded).bold()
+    /// Numbers typed into a set row.
+    static let fitSetNumber = Font.system(.title3, design: .rounded).weight(.semibold)
+    /// Last-session and target values beside a set row; one step smaller.
+    static let fitSetHint = Font.system(.subheadline, design: .rounded).weight(.semibold)
+}
+
+/// A point size that grows with the text-size setting. For the few places a
+/// text style is the wrong size: big countdowns and decorative glyphs.
+private struct ScaledFontModifier: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    private let weight: Font.Weight
+    private let design: Font.Design
+
+    init(size: CGFloat, weight: Font.Weight, design: Font.Design, relativeTo style: Font.TextStyle) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        self.weight = weight
+        self.design = design
+    }
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: size, weight: weight, design: design))
+    }
+}
+
+extension View {
+    /// `size` points at the default text size, scaled with Dynamic Type.
+    func fitScaledFont(
+        _ size: CGFloat,
+        weight: Font.Weight = .regular,
+        design: Font.Design = .default,
+        relativeTo style: Font.TextStyle = .largeTitle
+    ) -> some View {
+        modifier(ScaledFontModifier(size: size, weight: weight, design: design, relativeTo: style))
+    }
+}
+
 // MARK: - Building blocks
 
 /// Rounded surface with a hairline border — the basic card of the design.
@@ -141,9 +204,11 @@ struct Overline: View {
     let text: String
     var body: some View {
         Text(text.uppercased())
-            .font(.caption2.weight(.semibold))
+            .font(.fitOverline)
             .tracking(1.2)
             .foregroundStyle(Color.fitOnSurfaceVariant)
+            // Capped so a label never outgrows the number above it.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 
@@ -152,33 +217,124 @@ struct IconBadge: View {
     let systemName: String
     var tint: Color = .fitPrimary
     var size: CGFloat = 40
+    /// Grows with the text size, but only so far: it sits beside text.
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     var body: some View {
+        let side = size * min(scale, 1.35)
         Image(systemName: systemName)
-            .font(.system(size: size * 0.45, weight: .semibold))
+            .font(.system(size: side * 0.45, weight: .semibold))
             .foregroundStyle(tint)
-            .frame(width: size, height: size)
+            .frame(width: side, height: side)
             .background(tint.opacity(0.16))
             .clipShape(Circle())
     }
 }
 
-/// Big number with a small label under it.
+/// Big number with a small label under it. `hero` is for the one key
+/// number of a screen. At accessibility text sizes the label moves beside
+/// the number so a stack of stats stays short.
 struct StatValue: View {
     let value: String
     let label: String
     var tint: Color = .primary
+    var hero = false
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value)
-                .font(.system(size: 26, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Overline(text: label)
+        if typeSize.isAccessibilitySize {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                number
+                Overline(text: label)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                number
+                Overline(text: label)
+            }
         }
+    }
+
+    private var number: some View {
+        Text(value)
+            .font(hero ? .fitHeroStat : .fitStat)
+            .monospacedDigit()
+            .foregroundStyle(tint)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            // Past this the number would push the label off the card.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+}
+
+/// A row of equal-width stats. Side by side normally; one under the other at
+/// accessibility text sizes, where three columns no longer fit.
+struct StatRow<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        StatRowLayout(wraps: typeSize.isAccessibilitySize) { content() }
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Equal columns, or (when `wraps`) each stat at its own width, moving to a
+/// new line when the next one does not fit.
+private struct StatRowLayout: Layout {
+    var wraps: Bool
+    var columnGap: CGFloat = 8
+    var wrapGap: CGFloat = 24
+    var lineGap: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let ideal = subviews.reduce(CGFloat(0)) { $0 + $1.sizeThatFits(.unspecified).width }
+            + columnGap * CGFloat(max(subviews.count - 1, 0))
+        let width = proposal.width ?? ideal
+        let height = frames(in: width, subviews: subviews).map(\.maxY).max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, frames(in: bounds.width, subviews: subviews)) {
+            subview.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                proposal: ProposedViewSize(frame.size)
+            )
+        }
+    }
+
+    private func frames(in width: CGFloat, subviews: Subviews) -> [CGRect] {
+        guard !subviews.isEmpty else { return [] }
+        if !wraps {
+            let count = CGFloat(subviews.count)
+            let column = max(0, (width - columnGap * (count - 1)) / count)
+            let height = subviews
+                .map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }
+                .max() ?? 0
+            return subviews.indices.map {
+                CGRect(x: CGFloat($0) * (column + columnGap), y: 0, width: column, height: height)
+            }
+        }
+        var x: CGFloat = 0, y: CGFloat = 0, lineHeight: CGFloat = 0
+        var result: [CGRect] = []
+        for subview in subviews {
+            var size = subview.sizeThatFits(.unspecified)
+            if size.width > width {
+                size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+                size.width = min(size.width, width)
+            }
+            if x > 0, x + size.width > width {
+                x = 0
+                y += lineHeight + lineGap
+                lineHeight = 0
+            }
+            result.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + wrapGap
+            lineHeight = max(lineHeight, size.height)
+        }
+        return result
     }
 }
 
@@ -304,6 +460,8 @@ private struct WideButtonBody: View {
         configuration.label
             .font(.headline)
             .multilineTextAlignment(.center)
+            // Shrink a little before a long word has to break.
+            .minimumScaleFactor(0.75)
             .padding(.horizontal, 20)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, minHeight: 50)
@@ -342,9 +500,9 @@ struct ListRow<Trailing: View>: View {
         HStack(spacing: 14) {
             if let systemImage { IconBadge(systemName: systemImage, tint: tint, size: 36) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                Text(title).font(.fitRowTitle).foregroundStyle(Color.primary)
                 if let subtitle {
-                    Text(subtitle).font(.caption).foregroundStyle(Color.fitOnSurfaceVariant)
+                    Text(subtitle).font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                 }
             }
             Spacer(minLength: 8)

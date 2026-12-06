@@ -28,6 +28,8 @@ struct RestDurationPicker: View {
                 Text("Rest \(RestTimerNotifier.label(seconds ?? defaultSeconds))")
                     .font(.caption.weight(.semibold))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
@@ -115,7 +117,7 @@ struct ProgressionChip: View {
                     .font(.caption.weight(.semibold))
                     .monospacedDigit()
                 Text(target.reason)
-                    .font(.caption2)
+                    .font(.fitMeta)
                     .foregroundStyle(Color.fitOnSurfaceVariant)
                     .lineLimit(2)
             }

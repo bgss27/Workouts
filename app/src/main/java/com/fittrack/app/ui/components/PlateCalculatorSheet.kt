@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.fittrack.app.ui.theme.Numeric
+import com.fittrack.app.ui.theme.tabular
 import kotlin.math.abs
 
 enum class PlateUnit(
@@ -98,7 +100,7 @@ fun PlateCalculatorSheet(
                     Text(
                         "Enter a target weight to see the plate breakdown.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 target < bar -> {
@@ -142,8 +144,7 @@ private fun PlateBreakdownView(breakdown: PlateBreakdown, unit: PlateUnit) {
                 ) {
                     Text(
                         "${copies.size} × ${formatWeight(plate)} ${unit.label}",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
+                        style = Numeric.setRow,
                     )
                 }
             }
@@ -166,7 +167,7 @@ private fun PlateBreakdownView(breakdown: PlateBreakdown, unit: PlateUnit) {
                     "Total ${formatWeight(breakdown.achievedTotal)} ${unit.label}"
                 else
                     "Closest available: ${formatWeight(breakdown.achievedTotal)} ${unit.label}",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.tabular(),
                 color = statusTint
             )
         }

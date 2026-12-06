@@ -11,9 +11,9 @@ struct MyPlanView: View {
         NavigationStack {
             if plans.isEmpty {
                 VStack(spacing: 16) {
-                    Image(systemName: "calendar").font(.system(size: 64)).opacity(0.3)
+                    Image(systemName: "calendar").fitScaledFont(64).foregroundStyle(Color.fitOnSurfaceVariant.opacity(0.5))
                     Text("No plan selected").font(.title3.bold())
-                    Text("Browse routines and add a program").font(.caption).opacity(0.6)
+                    Text("Browse routines and add a program").font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                     NavigationLink("Browse Routines") { RoutineListView() }
                         .buttonStyle(CompactButtonStyle())
                 }
@@ -30,7 +30,7 @@ struct MyPlanView: View {
                                 Text(program).font(.headline)
                             }
                             Text("\(plans.count) workouts in your plan")
-                                .font(.caption).opacity(0.6)
+                                .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                         }
                     }
 
@@ -40,10 +40,10 @@ struct MyPlanView: View {
                                 HStack {
                                     VStack(alignment: .leading) {
                                         if plan.programName != nil {
-                                            Text("Day \(plan.dayOrder)").font(.caption).foregroundColor(.accentColor)
+                                            Text("Day \(plan.dayOrder)").font(.fitSupporting).foregroundColor(.accentColor)
                                         }
                                         Text(plan.routine?.name ?? "Workout").font(.headline)
-                                        Text(plan.routine?.routineDescription ?? "").font(.caption).opacity(0.6)
+                                        Text(plan.routine?.routineDescription ?? "").font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                                     }
                                     Spacer()
                                     // A Button, not a NavigationLink: a link inside a
@@ -60,11 +60,11 @@ struct MyPlanView: View {
                                 if let routine = plan.routine {
                                     ForEach(routine.exercises.sorted { $0.orderIndex < $1.orderIndex }, id: \.self) { re in
                                         HStack {
-                                            Text("\(re.orderIndex + 1).").font(.caption).opacity(0.5)
-                                            Text(re.exercise?.name ?? "").font(.caption)
+                                            Text("\(re.orderIndex + 1).").font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
+                                            Text(re.exercise?.name ?? "").font(.fitSupporting)
                                             Spacer()
                                             Text("\(re.suggestedSets)x\(re.suggestedReps)")
-                                                .font(.caption2).foregroundColor(.accentColor)
+                                                .font(.fitMeta).monospacedDigit().foregroundColor(.accentColor)
                                         }
                                     }
                                 }

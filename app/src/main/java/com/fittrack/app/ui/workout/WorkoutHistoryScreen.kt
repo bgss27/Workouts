@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.fittrack.app.ui.theme.tabular
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fittrack.app.billing.ProManager
 import com.fittrack.app.ui.components.DetailHeader
@@ -78,7 +79,7 @@ fun WorkoutHistoryScreen(
                         Column {
                             Text(
                                 text = dateFormat.format(Date(workoutWithExercises.workout.startTime)),
-                                style = MaterialTheme.typography.titleSmall
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(modifier = Modifier.height(4.dp))
 
@@ -87,8 +88,8 @@ fun WorkoutHistoryScreen(
                             }
                             Text(
                                 text = exerciseNames.joinToString(", ").ifEmpty { "${workoutWithExercises.exercises.size} exercises" },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2
                             )
 
@@ -96,14 +97,14 @@ fun WorkoutHistoryScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 Text(
                                     text = timeFormat.format(Date(workoutWithExercises.workout.startTime)),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                    style = MaterialTheme.typography.labelMedium.tabular(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 workoutWithExercises.workout.endTime?.let { endTime ->
                                     val duration = (endTime - workoutWithExercises.workout.startTime) / 60000
                                     Text(
                                         text = "${duration} min",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelMedium.tabular(),
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -132,7 +133,7 @@ private fun FullHistoryUpgradeCta(hiddenCount: Int, onUpgrade: () -> Unit) {
             Text(
                 text = "$hiddenCount older workout${if (hiddenCount == 1) "" else "s"} hidden. Unlock full history with Pro.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(12.dp))
             SmallPrimaryButton(text = "Unlock with Pro", icon = Icons.Default.Star, onClick = onUpgrade)

@@ -45,7 +45,7 @@ import com.fittrack.app.ui.components.Tile
 import kotlinx.coroutines.flow.collectLatest
 import com.fittrack.app.ui.theme.FitTrackTheme
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun RoutineListScreen(
     appModule: AppModule,
@@ -170,7 +170,11 @@ fun RoutineListScreen(
                                             style = MaterialTheme.typography.titleMedium
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        // Wraps at large text sizes instead of clipping a tag.
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
                                             TagChip("${daysCount}x/week")
                                             TagChip(difficulty.replaceFirstChar { it.uppercase() })
                                         }
@@ -201,13 +205,13 @@ fun RoutineListScreen(
                             Column {
                                 Text(
                                     text = routine.name,
-                                    style = MaterialTheme.typography.titleSmall
+                                    style = MaterialTheme.typography.titleMedium
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = routine.description,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
@@ -226,7 +230,7 @@ fun RoutineListScreen(
                     item {
                         Text(
                             text = "Single Day Routines",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(start = ScreenGutter, end = ScreenGutter, top = 20.dp, bottom = 6.dp)
                         )
                     }
@@ -344,8 +348,8 @@ private fun StandaloneRoutineCard(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = routine.description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(

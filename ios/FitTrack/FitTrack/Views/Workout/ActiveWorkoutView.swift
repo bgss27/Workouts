@@ -230,8 +230,8 @@ struct ActiveWorkoutView: View {
             Section {
                 DisclosureGroup(isExpanded: $showTips) {
                     Text(guidance.warmupAdvice.description)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                        .font(.fitSupporting)
+                        .foregroundColor(.fitOnSurfaceVariant)
                         .padding(.bottom, 4)
 
                     let muscleGroups = exerciseEntries.map { $0.exercise.muscleGroup }
@@ -241,25 +241,25 @@ struct ActiveWorkoutView: View {
                     }
 
                     Text("Other tips")
-                        .font(.caption.bold())
-                        .foregroundColor(.secondary)
+                        .font(.fitSupportingStrong)
+                        .foregroundColor(.fitOnSurfaceVariant)
                         .padding(.top, 8)
                     ForEach(guidance.detailedTips, id: \.self) { tip in
                         HStack(alignment: .top, spacing: 6) {
-                            Text("•").font(.caption)
-                            Text(tip).font(.caption).foregroundColor(.secondary)
+                            Text("•").font(.fitSupporting)
+                            Text(tip).font(.fitSupporting).foregroundColor(.fitOnSurfaceVariant)
                         }
                     }
 
                     if guidance.intensityModifier < 1.0 {
                         Text("Suggested intensity: \(Int(guidance.intensityModifier * 100))% of usual weight")
-                            .font(.caption.bold())
+                            .font(.fitSupportingStrong)
                             .foregroundColor(.accentColor)
                             .padding(.top, 4)
                     }
 
                     Button("Skip warmup") { warmupDismissed = true }
-                        .font(.caption)
+                        .font(.fitSupporting)
                         .padding(.top, 8)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 } label: {
@@ -267,14 +267,14 @@ struct ActiveWorkoutView: View {
                         Image(systemName: guidance.timeOfDay.icon)
                             .foregroundColor(.accentColor)
                         Text(guidance.tip)
-                            .font(.subheadline.bold())
-                        Spacer()
+                            .font(.fitSupportingStrong)
+                        Spacer(minLength: 0)
                         Button {
                             warmupDismissed = true
                         } label: {
                             Image(systemName: "xmark.circle.fill")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                                .font(.fitSupporting)
+                                .foregroundColor(.fitOnSurfaceVariant)
                         }
                         .buttonStyle(.plain)
                     }
@@ -326,21 +326,37 @@ struct ActiveWorkoutView: View {
                     onOpen: { showRestTimer = true }
                 )
             }
-            HStack(spacing: 10) {
-                Button { showExercisePicker = true } label: {
-                    Label("Add exercise", systemImage: "plus")
+            // Side by side while both labels fit on one line; stacked once
+            // the text size is too large for that.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    addExerciseButton.fixedSize(horizontal: true, vertical: false)
+                    finishButton
                 }
-                .buttonStyle(TonalButtonStyle())
-                Button { showFinishAlert = true } label: {
-                    Label("Finish", systemImage: "flag.checkered")
+                VStack(spacing: 8) {
+                    finishButton
+                    addExerciseButton
                 }
-                .buttonStyle(PrimaryButtonStyle())
             }
         }
         .padding(.horizontal, Fit.gutter)
         .padding(.vertical, 10)
         .background(.bar)
         .animation(.easeInOut(duration: 0.2), value: undoToken)
+    }
+
+    private var addExerciseButton: some View {
+        Button { showExercisePicker = true } label: {
+            Label("Add exercise", systemImage: "plus")
+        }
+        .buttonStyle(TonalButtonStyle())
+    }
+
+    private var finishButton: some View {
+        Button { showFinishAlert = true } label: {
+            Label("Finish", systemImage: "flag.checkered")
+        }
+        .buttonStyle(PrimaryButtonStyle())
     }
 
     private func chrome<V: View>(_ content: V) -> some View {
@@ -497,7 +513,7 @@ struct ActiveWorkoutView: View {
                             ExercisePickerThumbnail(exerciseName: exercise.name)
                             VStack(alignment: .leading) {
                                 Text(exercise.name)
-                                Text(exercise.muscleGroup.displayName).font(.caption).opacity(0.6)
+                                Text(exercise.muscleGroup.displayName).font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                             }
                             Spacer()
                             Image(systemName: "plus.circle")
@@ -524,7 +540,10 @@ struct ActiveWorkoutView: View {
     private func exerciseControls(_ entry: Binding<ExerciseEntry>) -> some View {
         let notes = entry.wrappedValue.exercise.notes
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
+            // Scrolls sideways at large text sizes instead of wrapping or
+            // truncating the chips.
+            ScrollView(.horizontal, showsIndicators: false) {
+              HStack(spacing: 10) {
                 RestDurationPicker(seconds: entry.restSeconds, defaultSeconds: effectiveDefaultRest)
                 Button { noteTarget = NoteTarget(id: entry.wrappedValue.id) } label: {
                     HStack(spacing: 5) {
@@ -532,6 +551,8 @@ struct ActiveWorkoutView: View {
                         Text(notes ?? "Add note")
                             .font(.caption.weight(notes == nil ? .regular : .semibold))
                             .lineLimit(1)
+                            .frame(maxWidth: 220, alignment: .leading)
+                            .fixedSize(horizontal: notes == nil, vertical: false)
                     }
                     .foregroundStyle(notes == nil ? Color.fitOnSurfaceVariant : Color.primary)
                     .padding(.horizontal, 10)
@@ -542,7 +563,7 @@ struct ActiveWorkoutView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Exercise note")
                 howToChip(entry.wrappedValue.id)
-                Spacer(minLength: 0)
+              }
             }
             if progressionTargets, let target = entry.wrappedValue.progression {
                 ProgressionChip(target: target, weightUnit: weightUnit) {
@@ -613,7 +634,7 @@ struct ActiveWorkoutView: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: open ? "chevron.up" : "list.bullet").font(.caption2.weight(.semibold))
-                Text("How to").font(.caption.weight(.semibold))
+                Text("How to").font(.caption.weight(.semibold)).lineLimit(1).fixedSize()
             }
             .foregroundStyle(open ? Color.fitOnPrimary : Color.primary)
             .padding(.horizontal, 10)
@@ -698,20 +719,20 @@ struct ActiveWorkoutView: View {
                         .foregroundStyle(entry.isFinished ? Color.fitPrimary : Color.fitOnSurfaceVariant)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(entry.exercise.name)
-                            .font(.subheadline.bold())
+                            .font(.fitRowTitle)
                             .foregroundStyle(entry.isFinished ? Color.fitOnSurfaceVariant : Color.primary)
                         HStack(spacing: 6) {
                             Text(entry.exercise.muscleGroup.displayName)
-                                .font(.caption).opacity(0.6)
+                                .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                             if let symbol = entry.mode.symbol {
                                 Image(systemName: symbol)
-                                    .font(.caption2)
+                                    .font(.fitMeta)
                                     .foregroundStyle(Color.fitOnSurfaceVariant)
                                     .accessibilityLabel(entry.mode.displayName)
                             }
                             if !entry.workingSets.isEmpty {
                                 Text("\(entry.completedWorkingSets)/\(entry.workingSets.count) sets")
-                                    .font(.caption).opacity(0.6)
+                                    .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                             }
                             if entry.supersetGroup != nil { SupersetBadge() }
                             if entry.isFinished { DonePill() }
@@ -719,8 +740,8 @@ struct ActiveWorkoutView: View {
                     }
                     Spacer(minLength: 4)
                     Image(systemName: expanded ? "chevron.down" : "chevron.right")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .font(.fitMeta)
+                        .foregroundColor(.fitOnSurfaceVariant)
                 }
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
@@ -1290,7 +1311,8 @@ private struct SetRowView: View {
                 let hint = LastSessionLookup.hint(prev, mode: mode, unit: weightUnit)
                 Button { fill(from: prev) } label: {
                     Text(hint)
-                        .font(.caption.weight(.semibold))
+                        .font(.fitSetHint)
+                        .monospacedDigit()
                         .foregroundStyle(Color.fitOnSurfaceVariant)
                         .frame(minHeight: 28)
                         .contentShape(Rectangle())
@@ -1361,7 +1383,7 @@ private struct HowToSection: View {
             }
             if points.isEmpty {
                 Text("No how-to for this exercise yet.")
-                    .font(.caption).foregroundStyle(Color.fitOnSurfaceVariant)
+                    .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
             }
             if !ExerciseImageService.getImageURLs(for: exerciseName).isEmpty {
                 ExerciseImageGalleryView(exerciseName: exerciseName)
@@ -1388,13 +1410,15 @@ private struct RestBar: View {
             Button(action: onOpen) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(exerciseName.map { "Rest · \($0)" } ?? "Rest")
-                        .font(.caption2.weight(.semibold))
+                        .font(.fitOverline)
                         .foregroundStyle(Color.fitOnSurfaceVariant)
                         .lineLimit(1)
                     TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
                         Text(formatRemaining(from: ctx.date, until: endsAt))
-                            .font(.title2.weight(.bold))
+                            .font(.fitStat)
                             .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                             .foregroundStyle(Color.primary)
                     }
                 }
@@ -1467,7 +1491,7 @@ private struct StatusStrip: View {
     let sets: Int
 
     var body: some View {
-        HStack(spacing: 0) {
+        StatRow {
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 StatValue(value: formatElapsed(ctx.date.timeIntervalSince(startTime)), label: "Elapsed", tint: .fitPrimary)
             }
@@ -1498,9 +1522,12 @@ private struct SetField: View {
         TextField(placeholder, text: $text)
             .keyboardType(keyboard)
             .multilineTextAlignment(.center)
-            .font(.body.weight(.semibold))
+            .font(.fitSetNumber)
             .monospacedDigit()
-            .padding(.vertical, 8)
+            .minimumScaleFactor(0.7)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 4)
+            .frame(minHeight: 44)
             .background(Color.fitSurfaceHigh)
             .fitControlShape()
     }
@@ -1541,13 +1568,13 @@ private struct SwapExerciseSheet: View {
                 if candidates.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "checkmark.circle")
-                            .font(.system(size: 40))
-                            .foregroundColor(.secondary)
+                            .fitScaledFont(40)
+                            .foregroundColor(.fitOnSurfaceVariant)
                         Text("No alternatives available")
                             .font(.headline)
                         Text("This workout already includes every \(target.muscleGroup.displayName.lowercased()) exercise we have.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                            .font(.fitSupporting)
+                            .foregroundColor(.fitOnSurfaceVariant)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal)
                     }
@@ -1562,7 +1589,7 @@ private struct SwapExerciseSheet: View {
                                         VStack(alignment: .leading) {
                                             Text(exercise.name)
                                             Text(exercise.muscleGroup.displayName)
-                                                .font(.caption).opacity(0.6)
+                                                .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                                         }
                                         Spacer()
                                         Image(systemName: "arrow.left.arrow.right")
@@ -1575,7 +1602,7 @@ private struct SwapExerciseSheet: View {
                             Text("Other \(target.muscleGroup.displayName.lowercased()) exercises")
                         } footer: {
                             Text("Sets you've logged for \(target.name) will reset — the new exercise needs fresh weight numbers.")
-                                .font(.caption2)
+                                .font(.fitMeta)
                         }
                     }
                 }
@@ -1599,22 +1626,22 @@ private struct WarmupSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(section.title)
-                .font(.caption.bold())
+                .font(.fitSupportingStrong)
                 .foregroundColor(.accentColor)
                 .padding(.bottom, 2)
 
             ForEach(section.exercises) { exercise in
                 HStack(alignment: .top, spacing: 6) {
-                    Text("•").font(.caption)
+                    Text("•").font(.fitSupporting)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(exercise.name)
-                            .font(.caption)
-                            .foregroundColor(.primary.opacity(0.85))
+                            .font(.fitSupporting)
+                            .foregroundColor(.primary)
                         let detail = exercise.note.map { "\(exercise.prescription) · \($0)" }
                             ?? exercise.prescription
                         Text(detail)
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
+                            .font(.fitMeta)
+                            .foregroundColor(.fitOnSurfaceVariant)
                     }
                 }
             }
@@ -1668,8 +1695,8 @@ private struct RpeRow: View {
     var body: some View {
         HStack(spacing: 4) {
             Text("RPE")
-                .font(.caption2)
-                .foregroundColor(.secondary)
+                .font(.fitMeta)
+                .foregroundColor(.fitOnSurfaceVariant)
                 .padding(.trailing, 4)
             ForEach(Self.values, id: \.self) { value in
                 Button { rpe = (rpe == value ? nil : value) } label: {
@@ -1692,7 +1719,7 @@ private struct RpeRow: View {
 private struct SupersetBadge: View {
     var body: some View {
         HStack(spacing: 3) {
-            Image(systemName: "link").font(.caption2)
+            Image(systemName: "link").font(.fitMeta)
             Text("Superset").font(.caption2.bold())
         }
         .padding(.horizontal, 6)
@@ -1732,7 +1759,7 @@ private struct ExercisePickerThumbnail: View {
 
     private var placeholder: some View {
         Image(systemName: "dumbbell.fill")
-            .foregroundColor(.secondary.opacity(0.5))
+            .foregroundColor(.fitOnSurfaceVariant.opacity(0.5))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(.tertiarySystemBackground))
     }
@@ -1793,14 +1820,16 @@ private struct RestTimerSheet: View {
                 let remaining = endsAt.map { max(0, Int($0.timeIntervalSince(ctx.date))) } ?? 0
                 let finished = endsAt != nil && remaining == 0
                 Text("\(remaining / 60):\(String(format: "%02d", remaining % 60))")
-                    .font(.system(size: 56, weight: .bold, design: .rounded))
+                    .fitScaledFont(56, weight: .bold, design: .rounded)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .foregroundColor(finished ? .accentColor : .primary)
             }
             // Haptic + beep on completion fires from the parent .task(id:)
             // so it works even when this sheet is closed.
 
-            Text("Quick start").font(.caption).foregroundColor(.secondary)
+            Text("Quick start").font(.fitSupporting).foregroundColor(.fitOnSurfaceVariant)
 
             HStack(spacing: 8) {
                 ForEach(presets, id: \.seconds) { preset in
@@ -1915,7 +1944,7 @@ private struct PlateCalculatorSheet: View {
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 100)
-                        Text(unit.label).foregroundColor(.secondary)
+                        Text(unit.label).foregroundColor(.fitOnSurfaceVariant)
                     }
                     HStack {
                         Text("Bar")
@@ -1924,7 +1953,7 @@ private struct PlateCalculatorSheet: View {
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 100)
-                        Text(unit.label).foregroundColor(.secondary)
+                        Text(unit.label).foregroundColor(.fitOnSurfaceVariant)
                     }
                 }
                 Section("Plates per side") {
@@ -1933,7 +1962,7 @@ private struct PlateCalculatorSheet: View {
                             Label("Target is less than the bar weight (\(formatPlate(bar)) \(unit.label))",
                                   systemImage: "exclamationmark.circle")
                                 .foregroundColor(.red)
-                                .font(.caption)
+                                .font(.fitSupporting)
                         } else {
                             let breakdown = calculatePlates(targetTotal: target, bar: bar, inventory: unit.inventory)
                             if breakdown.platesPerSide.isEmpty {
@@ -1945,7 +1974,7 @@ private struct PlateCalculatorSheet: View {
                                 ForEach(grouped, id: \.key) { plate, copies in
                                     HStack {
                                         Text("\(copies.count) ×")
-                                            .foregroundColor(.secondary)
+                                            .foregroundColor(.fitOnSurfaceVariant)
                                         Text("\(formatPlate(plate)) \(unit.label)")
                                             .font(.body.bold())
                                     }
@@ -1958,14 +1987,14 @@ private struct PlateCalculatorSheet: View {
                                 Text(breakdown.isExact
                                     ? "Total \(formatPlate(breakdown.achievedTotal)) \(unit.label)"
                                     : "Closest available: \(formatPlate(breakdown.achievedTotal)) \(unit.label)")
-                                    .font(.caption)
+                                    .font(.fitSupporting)
                                     .foregroundColor(breakdown.isExact ? .accentColor : .orange)
                             }
                         }
                     } else {
                         Text("Enter a target weight to see the plate breakdown.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                            .font(.fitSupporting)
+                            .foregroundColor(.fitOnSurfaceVariant)
                     }
                 }
             }

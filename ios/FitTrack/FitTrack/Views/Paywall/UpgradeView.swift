@@ -31,7 +31,7 @@ struct UpgradeView: View {
                     Button("Restore Purchases") {
                         Task { await proManager.restorePurchases() }
                     }
-                    .font(.caption)
+                    .font(.fitSupporting)
                 }
 
                 #if DEBUG
@@ -49,7 +49,7 @@ struct UpgradeView: View {
     private var header: some View {
         VStack(spacing: 8) {
             Image(systemName: "star.fill")
-                .font(.system(size: 60))
+                .fitScaledFont(60)
                 .foregroundColor(.yellow)
             Text(proManager.isPro ? "You're a Pro!" : "Unlock FitTrack Pro")
                 .font(.title.bold())
@@ -57,7 +57,7 @@ struct UpgradeView: View {
                 ? "You have access to all features"
                 : "Insights for every muscle group, full history, body tracking and more")
                 .font(.subheadline)
-                .opacity(0.7)
+                .foregroundStyle(Color.fitOnSurfaceVariant)
                 .multilineTextAlignment(.center)
         }
     }
@@ -67,7 +67,7 @@ struct UpgradeView: View {
     // Avoid aspirational features — Apple Guideline 5.0 / 2.3.1 rejection risk.
     private var featureList: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("What's included in Pro").font(.headline)
+            Text("What's included in Pro").font(.fitSectionTitle)
             // One source for this list, the guide and What's new: FeatureCatalog.
             ForEach(FeatureCatalog.proFeatures) { feature in
                 HStack(alignment: .top, spacing: 14) {
@@ -75,8 +75,8 @@ struct UpgradeView: View {
                         .foregroundColor(.accentColor)
                         .frame(width: 24)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(feature.title).font(.subheadline.bold())
-                        Text(feature.detail).font(.caption).opacity(0.7)
+                        Text(feature.title).font(.fitRowTitle)
+                        Text(feature.detail).font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -153,8 +153,8 @@ struct UpgradeView: View {
 
     private var finePrint: some View {
         Text(finePrintText)
-            .font(.caption2)
-            .opacity(0.4)
+            .font(.fitMeta)
+            .foregroundStyle(Color.fitOnSurfaceVariant)
             .multilineTextAlignment(.center)
     }
 
@@ -178,8 +178,8 @@ struct UpgradeView: View {
             Divider()
             HStack {
                 VStack(alignment: .leading) {
-                    Text("Debug: Toggle Pro").font(.subheadline.bold())
-                    Text("Debug build only").font(.caption2).opacity(0.5)
+                    Text("Debug: Toggle Pro").font(.fitRowTitle)
+                    Text("Debug build only").font(.fitMeta).foregroundStyle(Color.fitOnSurfaceVariant)
                 }
                 Spacer()
                 Toggle("", isOn: Binding(
@@ -212,21 +212,21 @@ struct UpgradeView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
-                        Text(title).font(.subheadline.bold())
+                        Text(title).font(.fitRowTitle)
                         if let badge {
                             tierBadge(text: badge, accent: emphasizeBadge)
                         }
                     }
-                    Text(subtitle).font(.caption).opacity(0.6)
+                    Text(subtitle).font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                 }
 
                 Spacer()
 
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(price).font(.subheadline.bold())
+                    Text(price).font(.fitRowTitle).monospacedDigit()
                     Text(pricePeriod)
-                        .font(.caption2)
-                        .opacity(0.5)
+                        .font(.fitMeta)
+                        .foregroundStyle(Color.fitOnSurfaceVariant)
                 }
             }
             .padding()

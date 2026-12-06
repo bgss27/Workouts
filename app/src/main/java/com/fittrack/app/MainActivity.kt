@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.fittrack.app.ui.components.rememberFittingDensity
 import com.fittrack.app.ui.navigation.NavGraph
 import com.fittrack.app.ui.navigation.Screen
 import com.fittrack.app.ui.theme.FitTrackTheme
@@ -85,6 +88,17 @@ class MainActivity : ComponentActivity() {
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     bottomBar = {
                         if (showBottomBar) {
+                            // Tab labels stay on one line: they follow the text
+                            // size setting only as far as the widest label fits
+                            // its tab, and all five share that size.
+                            val tabLabelDensity = rememberFittingDensity(
+                                words = Screen.bottomNavItems.map { it.title },
+                                style = MaterialTheme.typography.labelMedium,
+                                maxWidthPx = with(LocalDensity.current) {
+                                    (LocalConfiguration.current.screenWidthDp.dp / Screen.bottomNavItems.size - 12.dp).roundToPx()
+                                },
+                                maxScale = 1.3f,
+                            )
                             NavigationBar(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 tonalElevation = 0.dp,
@@ -94,7 +108,11 @@ class MainActivity : ComponentActivity() {
                                         icon = {
                                             screen.icon?.let { Icon(it, contentDescription = screen.title) }
                                         },
-                                        label = { Text(screen.title) },
+                                        label = {
+                                            CompositionLocalProvider(LocalDensity provides tabLabelDensity) {
+                                                Text(screen.title, maxLines = 1, softWrap = false)
+                                            }
+                                        },
                                         selected = currentRoute == screen.route,
                                         colors = NavigationBarItemDefaults.colors(
                                             indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),

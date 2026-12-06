@@ -59,19 +59,19 @@ struct SettingsView: View {
                 Section {
                     HStack(spacing: 16) {
                         Image(systemName: "person.circle.fill")
-                            .font(.system(size: 48))
+                            .fitScaledFont(48)
                             .foregroundStyle(Color.fitPrimary)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(name.isEmpty ? "Set up your profile" : name)
                                 .font(.title3.bold())
                             if let age {
                                 Text("\(age) years old")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
+                                    .font(.fitSupporting)
+                                    .foregroundColor(.fitOnSurfaceVariant)
                             }
                             Text(proManager.isPro ? "Pro Member" : "Free Plan")
-                                .font(.caption)
-                                .foregroundColor(proManager.isPro ? .accentColor : .secondary)
+                                .font(.fitSupporting)
+                                .foregroundColor(proManager.isPro ? .accentColor : .fitOnSurfaceVariant)
                         }
                     }
                     .padding(.vertical, 4)
@@ -104,7 +104,7 @@ struct SettingsView: View {
                         } label: {
                             LabeledContent("Birthdate") {
                                 Text(age.map { "Age \($0) entered · set birthdate" } ?? "Set to see your age")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Color.fitOnSurfaceVariant)
                             }
                         }
                         .tint(.primary)
@@ -114,14 +114,14 @@ struct SettingsView: View {
                         TextField("Weight", text: $weight)
                             .keyboardType(.decimalPad)
                         Text(weightUnit)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.fitOnSurfaceVariant)
                     }
 
                     HStack {
                         TextField("Height", text: $height)
                             .keyboardType(.numberPad)
                         Text("cm")
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.fitOnSurfaceVariant)
                     }
 
                     Picker("Gender", selection: $gender) {
@@ -134,13 +134,13 @@ struct SettingsView: View {
                         HStack(spacing: 12) {
                             Image(systemName: "scalemass.fill").foregroundStyle(Color.fitPrimary)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Body Metrics").font(.subheadline.bold())
+                                Text("Body Metrics").font(.fitRowTitle)
                                 Text("Weight, body fat, and measurements over time")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                             }
                             Spacer()
                             if !proManager.isPro {
-                                Image(systemName: "lock.fill").font(.caption).foregroundStyle(Color.fitTertiary)
+                                Image(systemName: "lock.fill").font(.fitSupporting).foregroundStyle(Color.fitTertiary)
                             }
                         }
                     }
@@ -153,7 +153,7 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     Text("Dark is the default. System follows your device setting.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                 }
 
                 // Workout
@@ -165,11 +165,11 @@ struct SettingsView: View {
                     }
                     Toggle("Rest timer alerts", isOn: $restAlertsEnabled)
                     Text("Alerts notify you when rest ends while the phone is locked. Rest length can also be set per exercise in a routine or during a workout.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                     Toggle("Keep screen awake during workouts", isOn: $keepScreenAwake)
                     Toggle("Progression targets", isOn: $progressionTargets)
                     Text("Suggests the next weight and reps for each exercise from your last sessions, with one tap to fill the sets.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                 }
 
                 // Fitness preferences
@@ -197,10 +197,10 @@ struct SettingsView: View {
                                 .foregroundColor(proManager.isPro ? .accentColor : .yellow)
                             VStack(alignment: .leading) {
                                 Text(proManager.isPro ? "Pro Member" : "Upgrade to Pro")
-                                    .font(.subheadline.bold())
+                                    .font(.fitRowTitle)
                                 Text(proManager.isPro ? "All features unlocked" : FeatureCatalog.proTagline)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
+                                    .font(.fitSupporting)
+                                    .foregroundColor(.fitOnSurfaceVariant)
                             }
                         }
                     }
@@ -226,12 +226,12 @@ struct SettingsView: View {
                         Image(systemName: "square.and.arrow.up")
                             .foregroundColor(.accentColor)
                         VStack(alignment: .leading) {
-                            Text("Export workouts as CSV").font(.subheadline.bold())
+                            Text("Export workouts as CSV").font(.fitRowTitle)
                             Text(proManager.isPro
                                 ? "Open in Numbers, Excel, or any spreadsheet app"
                                 : "Pro · Open in Numbers, Excel, or any spreadsheet app")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                                .font(.fitSupporting)
+                                .foregroundColor(.fitOnSurfaceVariant)
                         }
                         Spacer()
                         if proManager.isPro {
@@ -248,10 +248,10 @@ struct SettingsView: View {
                         Image(systemName: "square.and.arrow.down")
                             .foregroundColor(.accentColor)
                         VStack(alignment: .leading) {
-                            Text("Import workouts from CSV").font(.subheadline.bold())
+                            Text("Import workouts from CSV").font(.fitRowTitle)
                             Text("Bring your history from Strong, Hevy or a FitTrack export")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                                .font(.fitSupporting)
+                                .foregroundColor(.fitOnSurfaceVariant)
                         }
                         Spacer()
                         Button("Import") { showImportPicker = true }
@@ -264,16 +264,16 @@ struct SettingsView: View {
                     HStack {
                         Text("Version")
                         Spacer()
-                        Text("1.0").foregroundColor(.secondary)
+                        Text("1.0").foregroundColor(.fitOnSurfaceVariant)
                     }
                     HStack {
                         Text("Data Storage")
                         Spacer()
-                        Text("On-device only").foregroundColor(.secondary)
+                        Text("On-device only").foregroundColor(.fitOnSurfaceVariant)
                     }
                     Text("Exercise images from free-exercise-db (github.com/yuhonas/free-exercise-db). Open source.")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .font(.fitMeta)
+                        .foregroundColor(.fitOnSurfaceVariant)
                 }
             }
             .scrollContentBackground(.hidden)
@@ -356,8 +356,8 @@ private struct HealthKitRow: View {
             Image(systemName: "heart.fill")
                 .foregroundColor(.red)
             VStack(alignment: .leading) {
-                Text("Apple Health").font(.subheadline.bold())
-                Text(subtitle).font(.caption).foregroundColor(.secondary)
+                Text("Apple Health").font(.fitRowTitle)
+                Text(subtitle).font(.fitSupporting).foregroundColor(.fitOnSurfaceVariant)
             }
             Spacer()
             cta

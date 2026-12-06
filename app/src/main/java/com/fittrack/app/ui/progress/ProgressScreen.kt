@@ -200,7 +200,7 @@ private fun FullHistoryUpgradeCta(
             Text(
                 text = "$hiddenCount older $unit are hidden. Unlock full history with Pro.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(12.dp))
             SmallPrimaryButton(text = "Unlock with Pro", icon = Icons.Default.Star, onClick = onUpgrade)

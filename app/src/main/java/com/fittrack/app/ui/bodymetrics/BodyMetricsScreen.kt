@@ -45,7 +45,11 @@ import com.fittrack.app.ui.components.SectionHeader
 import com.fittrack.app.ui.components.Tile
 import androidx.compose.foundation.background
 import com.fittrack.app.ui.components.HeroCard
-import com.fittrack.app.ui.components.HeroStat
+import com.fittrack.app.ui.components.HeroInkMuted
+import com.fittrack.app.ui.components.HeroStatRow
+import com.fittrack.app.ui.components.Stat
+import com.fittrack.app.ui.theme.Numeric
+import com.fittrack.app.ui.theme.tabular
 import com.fittrack.app.ui.components.LineTrendChart
 import com.fittrack.app.ui.components.TrendStats
 import java.time.Instant
@@ -252,29 +256,35 @@ private fun LatestSnapshotCard(
         Text(
             text = "Latest",
             style = MaterialTheme.typography.labelLarge,
-            color = com.fittrack.app.ui.theme.VoltInk.copy(alpha = 0.8f),
+            color = HeroInkMuted,
         )
         Spacer(modifier = Modifier.height(12.dp))
+        fun stat(type: BodyMetricType): Stat {
+            val point = latestByType.getValue(type)
+            return Stat(
+                value = units.formatNumber(units.toDisplay(type, point.value)),
+                label = "${type.displayName} ${units.unitLabel(type)}",
+            )
+        }
         val present = BodyMetricType.entries.filter { it in latestByType }
+        // Body weight is the screen's one key number: it leads at hero size.
+        val lead = BodyMetricType.WEIGHT.takeIf { it in present }
+        if (lead != null) {
+            HeroStatRow(
+                stats = listOf(stat(lead)),
+                valueStyle = Numeric.hero,
+                align = Alignment.Start,
+                modifier = Modifier.padding(vertical = 6.dp),
+            )
+        }
         // Rows of up to three stats keep the big numbers readable on phones.
-        present.chunked(3).forEach { row ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                row.forEach { type ->
-                    val point = latestByType.getValue(type)
-                    HeroStat(
-                        value = units.formatNumber(units.toDisplay(type, point.value)),
-                        label = "${type.displayName} ${units.unitLabel(type)}",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                // Pad short rows so stats stay left-aligned in a grid.
-                repeat(3 - row.size) { Spacer(modifier = Modifier.weight(1f)) }
-            }
+        (present - setOfNotNull(lead)).chunked(3).forEach { row ->
+            HeroStatRow(
+                stats = row.map(::stat),
+                columns = 3,
+                align = Alignment.Start,
+                modifier = Modifier.padding(vertical = 6.dp),
+            )
         }
     }
 }
@@ -299,7 +309,7 @@ private fun CheckInRow(
                 Text(formatDate(metric.recordedAt), style = MaterialTheme.typography.titleSmall)
                 Text(
                     summary,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 metric.notes?.takeIf { it.isNotBlank() }?.let {

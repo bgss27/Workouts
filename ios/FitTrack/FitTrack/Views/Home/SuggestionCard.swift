@@ -20,18 +20,18 @@ struct SuggestionCard: View {
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(suggestion.title)
-                        .font(.subheadline.bold())
+                        .font(.fitRowTitle)
                         .foregroundColor(.primary)
                     Text(suggestion.description)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                        .font(.fitSupporting)
+                        .foregroundColor(.fitOnSurfaceVariant)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 6)
                 if isActionable {
                     Image(systemName: "arrow.right")
-                        .font(.caption.bold())
+                        .font(.fitSupportingStrong)
                         .foregroundColor(accentColor)
                 }
             }

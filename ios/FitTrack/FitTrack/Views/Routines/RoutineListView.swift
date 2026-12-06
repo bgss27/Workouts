@@ -66,7 +66,7 @@ struct RoutineListView: View {
                                 VStack(alignment: .leading) {
                                     Text(programName).font(.headline)
                                     Text("\(daysCount)x/week · \(sorted.first?.difficulty.capitalized ?? "")")
-                                        .font(.caption).opacity(0.6)
+                                        .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                                 }
                                 Spacer()
                                 Button("Add to Plan") { addProgramToPlan(programName, sorted) }
@@ -80,11 +80,11 @@ struct RoutineListView: View {
                                 NavigationLink(destination: RoutineDetailView(routine: routine)) {
                                     HStack {
                                         VStack(alignment: .leading) {
-                                            Text(routine.name).font(.subheadline.bold())
-                                            Text(routine.routineDescription).font(.caption).opacity(0.6)
+                                            Text(routine.name).font(.fitRowTitle)
+                                            Text(routine.routineDescription).font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                                         }
                                         Spacer()
-                                        Text("\(routine.exercises.count) ex").font(.caption).foregroundColor(.accentColor)
+                                        Text("\(routine.exercises.count) ex").font(.fitSupporting).foregroundColor(.accentColor)
                                     }
                                     .padding(.horizontal, Fit.cardPadding)
                                     .padding(.vertical, 12)
@@ -100,7 +100,7 @@ struct RoutineListView: View {
                     // Standalone: unfiled first, then one collapsible group per folder.
                     if !standaloneRoutines.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Single Day Routines").font(.headline).padding(.horizontal, Fit.gutter)
+                            Text("Single Day Routines").font(.fitSectionTitle).padding(.horizontal, Fit.gutter)
 
                             ForEach(unfiledRoutines, id: \.self) { routine in
                                 standaloneRow(routine)
@@ -140,7 +140,7 @@ struct RoutineListView: View {
             }
             .overlay(alignment: .bottom) {
                 if let msg = toastMessage {
-                    Text(msg).font(.caption.bold()).padding(12)
+                    Text(msg).font(.fitSupportingStrong).padding(12)
                         .background(.ultraThinMaterial).clipShape(Capsule())
                         .padding(.bottom, 20)
                         .onAppear {
@@ -157,9 +157,9 @@ struct RoutineListView: View {
         NavigationLink(destination: RoutineDetailView(routine: routine)) {
             HStack {
                 VStack(alignment: .leading) {
-                    Text(routine.name).font(.subheadline.bold())
-                    Text(routine.routineDescription).font(.caption).opacity(0.6)
-                    Text("\(routine.exercises.count) exercises").font(.caption2).foregroundColor(.accentColor)
+                    Text(routine.name).font(.fitRowTitle)
+                    Text(routine.routineDescription).font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
+                    Text("\(routine.exercises.count) exercises").font(.fitMeta).foregroundColor(.accentColor)
                 }
                 Spacer()
                 Button {
@@ -200,7 +200,7 @@ struct RoutineListView: View {
                         .foregroundStyle(Color.fitOnSurfaceVariant)
                     Image(systemName: "folder.fill").foregroundStyle(Color.fitPrimary)
                     Text(name).font(.subheadline.weight(.semibold))
-                    Text("\(count)").font(.caption).foregroundStyle(Color.fitOnSurfaceVariant)
+                    Text("\(count)").font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                     Spacer()
                 }
                 .contentShape(Rectangle())

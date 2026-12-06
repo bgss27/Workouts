@@ -51,7 +51,7 @@ struct VolumeGuidanceView: View {
                 }
 
                 Text("Most research puts productive hypertrophy volume around 10–20 hard sets per muscle per week (6–12 for small groups). Warm-ups don't count. A deload is a planned lighter week so fatigue drops while strength holds.")
-                    .font(.caption)
+                    .font(.fitSupporting)
                     .foregroundStyle(Color.fitOnSurfaceVariant)
                     .padding(.horizontal, Fit.gutter)
             }
@@ -69,7 +69,7 @@ struct VolumeGuidanceView: View {
         let trained = rows.filter { $0.sets > 0 }.count
         let total = rows.reduce(0) { $0 + $1.sets }
         return Tile {
-            HStack(spacing: 0) {
+            StatRow {
                 StatValue(value: "\(total)", label: "Hard sets", tint: .fitPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 StatValue(value: "\(trained)", label: "Groups trained")
@@ -137,7 +137,7 @@ private struct VolumeRowView: View {
             }
             VolumeBar(sets: row.sets, band: row.band, tint: tint)
             Text("Target \(row.band.low)–\(row.band.high) · 4-week avg \(String(format: "%.1f", row.fourWeekAverage))")
-                .font(.caption2)
+                .font(.fitMeta)
                 .foregroundStyle(Color.fitOnSurfaceVariant)
         }
         .padding(.horizontal, 16)
@@ -182,7 +182,7 @@ struct DeloadAdviceCard: View {
                 .foregroundStyle(Color.fitTrackWarning)
             VStack(alignment: .leading, spacing: 3) {
                 Text(advice.title).font(.subheadline.weight(.semibold))
-                Text(advice.reason).font(.caption).foregroundStyle(Color.fitOnSurfaceVariant)
+                Text(advice.reason).font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                 Text(advice.action).font(.caption.weight(.medium))
             }
             Spacer(minLength: 0)

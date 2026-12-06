@@ -87,15 +87,15 @@ struct LogPastWorkoutView: View {
                     DatePicker("Start", selection: $startTime, displayedComponents: .hourAndMinute)
                     DatePicker("End", selection: $endTime, displayedComponents: .hourAndMinute)
                     Text(durationLabel)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                        .font(.fitSupporting)
+                        .foregroundColor(.fitOnSurfaceVariant)
                 } header: { Text("When") }
 
                 Section {
                     if entries.isEmpty {
                         Text("Add the exercises you did. Tap + below.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                            .font(.fitSupporting)
+                            .foregroundColor(.fitOnSurfaceVariant)
                     } else {
                         ForEach($entries) { $entry in
                             ExerciseEntryView(
@@ -258,7 +258,7 @@ struct LogPastWorkoutView: View {
                         VStack(alignment: .leading) {
                             Text(exercise.name).foregroundColor(.primary)
                             Text(exercise.muscleGroup.displayName)
-                                .font(.caption).opacity(0.6)
+                                .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                         }
                     }
                 }
@@ -288,13 +288,13 @@ private struct ExerciseEntryView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.exercise.name).font(.subheadline.bold())
+                    Text(entry.exercise.name).font(.fitRowTitle)
                     Text(entry.exercise.muscleGroup.displayName)
-                        .font(.caption).opacity(0.6)
+                        .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                 }
                 Spacer()
                 Button(role: .destructive, action: onDelete) {
-                    Image(systemName: "trash").font(.caption)
+                    Image(systemName: "trash").font(.fitSupporting)
                 }
             }
             let mode = entry.exercise.trackingMode
@@ -303,7 +303,7 @@ private struct ExerciseEntryView: View {
                 HStack(spacing: 8) {
                     Text(set.isWarmup ? "W" : "\(entry.sets.firstIndex(where: { $0.id == set.id }).map { $0 + 1 } ?? 0)")
                         .frame(width: 20)
-                        .font(.caption)
+                        .font(.fitSupporting)
                         .foregroundColor(set.isWarmup ? .teal : .primary)
                     if mode.usesWeight {
                         TextField(weightUnit, text: $set.weight)
@@ -338,7 +338,7 @@ private struct ExerciseEntryView: View {
                 Button("+ Set") {
                     entry.sets.append(LogPastWorkoutView.SetEntry())
                 }
-                .font(.caption)
+                .font(.fitSupporting)
                 Spacer()
             }
         }

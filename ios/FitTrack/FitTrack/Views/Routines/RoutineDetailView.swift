@@ -15,18 +15,18 @@ struct RoutineDetailView: View {
                     Spacer()
                     Label("\(routine.exercises.count) exercises", systemImage: "dumbbell.fill")
                 }
-                .font(.caption)
+                .font(.fitSupporting)
                 if routine.daysPerWeek > 0 {
                     Label("\(routine.daysPerWeek)x/week", systemImage: "calendar")
-                        .font(.caption)
+                        .font(.fitSupporting)
                 }
                 if let program = routine.programName {
                     Label("Part of: \(program)", systemImage: "folder")
-                        .font(.caption).foregroundColor(.secondary)
+                        .font(.fitSupporting).foregroundColor(.fitOnSurfaceVariant)
                 }
                 if let folder = routine.folder {
                     Label("Folder: \(folder)", systemImage: "folder.fill")
-                        .font(.caption).foregroundColor(.secondary)
+                        .font(.fitSupporting).foregroundColor(.fitOnSurfaceVariant)
                 }
             }
 
@@ -36,19 +36,19 @@ struct RoutineDetailView: View {
                         HStack {
                             VStack(alignment: .leading) {
                                 Text(re.exercise?.name ?? "Unknown").font(.subheadline)
-                                Text(re.exercise?.muscleGroup.displayName ?? "").font(.caption).opacity(0.6)
+                                Text(re.exercise?.muscleGroup.displayName ?? "").font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                             }
                             Spacer()
                             VStack(alignment: .trailing) {
                                 Text("\(re.suggestedSets) sets").font(.subheadline).foregroundColor(.accentColor)
-                                Text(targetLabel(re)).font(.caption)
+                                Text(targetLabel(re)).font(.fitSupporting)
                             }
                         }
                         HStack(spacing: 8) {
                             RestDurationPicker(seconds: restBinding(re), defaultSeconds: defaultRestSeconds > 0 ? defaultRestSeconds : 90)
                             if let note = re.exercise?.notes {
                                 Label(note, systemImage: "note.text")
-                                    .font(.caption)
+                                    .font(.fitSupporting)
                                     .foregroundStyle(Color.fitOnSurfaceVariant)
                                     .lineLimit(1)
                             }

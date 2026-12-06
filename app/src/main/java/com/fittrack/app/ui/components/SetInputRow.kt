@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import com.fittrack.app.data.DurationFormat
 import com.fittrack.app.data.entity.SetType
 import com.fittrack.app.data.entity.TrackingMode
+import com.fittrack.app.ui.theme.Numeric
+import com.fittrack.app.ui.theme.tabular
 
 private val RPE_VALUES = listOf(6, 7, 8, 9, 10)
 
@@ -219,7 +221,7 @@ fun SetInputRow(
         if (previousHint != null) {
             Text(
                 text = "Prev $previousHint",
-                style = MaterialTheme.typography.labelMedium,
+                style = Numeric.detail,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .padding(start = TouchTarget + 4.dp)
@@ -314,7 +316,7 @@ private fun SetTypeBadge(
             ) {
                 Text(
                     text = setType.badge ?: "$setNumber",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.tabular(),
                     fontWeight = FontWeight.Bold,
                     color = fg,
                 )
@@ -402,7 +404,8 @@ private fun CompletionCheck(
 }
 
 /**
- * Compact filled numeric input: 44dp tall, centered text, no label. Built on
+ * Compact filled numeric input: at least 48dp tall, centered [Numeric.setRow]
+ * numerals, no label. Built on
  * BasicTextField + the Material decoration box so we can shrink the content
  * padding below the 56dp default while keeping [fitTextFieldColors].
  */
@@ -422,9 +425,10 @@ private fun CompactNumberField(
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.height(44.dp),
+        // A minimum, so the field grows with the text size setting.
+        modifier = modifier.heightIn(min = TouchTarget),
         singleLine = true,
-        textStyle = MaterialTheme.typography.titleMedium.copy(
+        textStyle = Numeric.setRow.copy(
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface,
         ),
@@ -480,7 +484,7 @@ private fun RpeChip(value: Int, selected: Boolean, onClick: () -> Unit) {
         ) {
             Text(
                 text = value.toString(),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.tabular(),
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                 color = content,
             )

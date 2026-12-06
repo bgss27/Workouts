@@ -108,7 +108,7 @@ fun LogPastWorkoutScreen(
                     Text(
                         text = "Add the exercises you did. Tap Add Exercise below.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -230,7 +230,7 @@ private fun WhenCard(
             Text(
                 text = "Duration: ${mins}min",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -266,7 +266,7 @@ private fun PastExerciseCard(
                     Text(
                         entry.exercise.muscleGroup.displayName,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = onRemoveExercise) {

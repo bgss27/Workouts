@@ -61,8 +61,8 @@ struct PickRoutineSheet: View {
             List {
                 Section {
                     Text("Step 1 of 2 — choose which routine you want to train. Next you'll pick which existing day to convert.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                        .font(.fitSupporting)
+                        .foregroundColor(.fitOnSurfaceVariant)
                 }
                 Section {
                     ForEach(state.routineOptions) { option in
@@ -73,11 +73,11 @@ struct PickRoutineSheet: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
                                         Text(option.routine.name)
-                                            .font(.subheadline.bold())
+                                            .font(.fitRowTitle)
                                             .foregroundColor(.primary)
                                         if option.alreadyInPlan {
                                             Text("In plan")
-                                                .font(.caption2)
+                                                .font(.fitMeta)
                                                 .padding(.horizontal, 6)
                                                 .padding(.vertical, 2)
                                                 .background(Color.secondary.opacity(0.2))
@@ -86,17 +86,17 @@ struct PickRoutineSheet: View {
                                     }
                                     if !option.routine.routineDescription.isEmpty {
                                         Text(option.routine.routineDescription)
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
+                                            .font(.fitSupporting)
+                                            .foregroundColor(.fitOnSurfaceVariant)
                                     }
                                     if !option.exercisePreview.isEmpty {
                                         Text(option.exercisePreview)
-                                            .font(.caption2)
-                                            .foregroundColor(.secondary.opacity(0.7))
+                                            .font(.fitMeta)
+                                            .foregroundColor(.fitOnSurfaceVariant)
                                     }
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.right").foregroundColor(.secondary)
+                                Image(systemName: "chevron.right").foregroundColor(.fitOnSurfaceVariant)
                             }
                         }
                         .buttonStyle(.plain)
@@ -133,8 +133,8 @@ struct PickDaySheet: View {
             List {
                 Section {
                     Text("Step 2 of 2 — pick the existing plan day to convert into '\(chosenRoutineName)'. The recommended day is highlighted; it's the one most spaced out from your existing \(targetGroupLabel) days.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                        .font(.fitSupporting)
+                        .foregroundColor(.fitOnSurfaceVariant)
                 }
                 Section {
                     ForEach(state.dayOptions) { day in
@@ -145,11 +145,11 @@ struct PickDaySheet: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
                                         Text("Day \(day.dayOrder): \(day.routineName)")
-                                            .font(.subheadline.bold())
+                                            .font(.fitRowTitle)
                                             .foregroundColor(.primary)
                                         if day.id == state.recommendedDayPlanId {
                                             Text("Recommended")
-                                                .font(.caption2)
+                                                .font(.fitMeta)
                                                 .padding(.horizontal, 6)
                                                 .padding(.vertical, 2)
                                                 .background(Color.accentColor.opacity(0.2))
@@ -160,11 +160,11 @@ struct PickDaySheet: View {
                                     Text(day.isTargetGroup
                                          ? "Already \(state.suggestion.muscleGroup?.displayName ?? "") — picking this would erase, not add"
                                          : day.muscleGroupLabel)
-                                        .font(.caption)
-                                        .foregroundColor(day.isTargetGroup ? .fitTrackDanger : .secondary)
+                                        .font(.fitSupporting)
+                                        .foregroundColor(day.isTargetGroup ? .fitTrackDanger : .fitOnSurfaceVariant)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.right").foregroundColor(.secondary)
+                                Image(systemName: "chevron.right").foregroundColor(.fitOnSurfaceVariant)
                             }
                             .padding(.vertical, 4)
                             .background(

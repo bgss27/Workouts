@@ -88,7 +88,7 @@ struct BodyMetricsView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("No check-ins yet").font(.subheadline.weight(.semibold))
                             Text("Tap + to log your weight or measurements. Even a weekly weigh-in makes the trend line useful.")
-                                .font(.caption).foregroundStyle(Color.fitOnSurfaceVariant)
+                                .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                         }
                     }
                     .padding(.horizontal, Fit.gutter)
@@ -132,13 +132,15 @@ struct BodyMetricsView: View {
                     StatValue(
                         value: latest.map { format($0, selectedType) } ?? "—",
                         label: "\(selectedType.displayName) · \(unitLabel(selectedType))",
-                        tint: .fitPrimary
+                        tint: .fitPrimary,
+                        hero: true
                     )
                     Spacer()
                     if let latest, let first, points.count > 1 {
                         let delta = latest - first
                         Text((delta >= 0 ? "+" : "") + format(delta, selectedType))
-                            .font(.subheadline.weight(.semibold))
+                            .font(.fitSetHint)
+                            .monospacedDigit()
                             .foregroundStyle(delta == 0 ? Color.fitOnSurfaceVariant : (delta < 0 ? Color.fitTrackSuccess : Color.fitTertiary))
                     }
                 }
@@ -154,7 +156,7 @@ struct BodyMetricsView: View {
                     .frame(height: 160)
                 } else {
                     Text("Log two or more check-ins to see a trend.")
-                        .font(.caption)
+                        .font(.fitSupporting)
                         .foregroundStyle(Color.fitOnSurfaceVariant)
                 }
             }
@@ -240,7 +242,7 @@ private struct BodyMetricEditSheet: View {
                                 .keyboardType(.decimalPad)
                                 .multilineTextAlignment(.trailing)
                                 .frame(maxWidth: 90)
-                            Text(unit(type)).foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
+                            Text(unit(type)).foregroundStyle(Color.fitOnSurfaceVariant).frame(width: 34, alignment: .leading)
                         }
                     }
                 }

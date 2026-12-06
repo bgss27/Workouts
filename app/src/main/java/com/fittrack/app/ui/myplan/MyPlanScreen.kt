@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fittrack.app.ui.theme.tabular
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fittrack.app.di.AppModule
 import com.fittrack.app.ui.components.EmptyState
@@ -148,7 +149,7 @@ fun MyPlanScreen(
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Text(
                                     text = r.routine.description,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -163,7 +164,7 @@ fun MyPlanScreen(
                                     ) {
                                         Text(
                                             text = "${i + 1}.",
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = MaterialTheme.typography.bodySmall.tabular(),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Text(
@@ -172,7 +173,7 @@ fun MyPlanScreen(
                                         )
                                         Text(
                                             text = "${re.suggestedSets}x${re.suggestedReps}",
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelMedium.tabular(),
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     }

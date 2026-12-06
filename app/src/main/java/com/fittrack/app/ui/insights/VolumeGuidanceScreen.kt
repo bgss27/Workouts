@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fittrack.app.ui.theme.tabular
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -160,7 +161,7 @@ private fun VolumeRowView(row: WeeklyVolumeRow) {
             )
             Text(
                 "${row.sets} ${if (row.sets == 1) "set" else "sets"}",
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall.tabular(),
                 fontWeight = FontWeight.Bold,
             )
             Spacer(Modifier.width(10.dp))
@@ -171,7 +172,7 @@ private fun VolumeRowView(row: WeeklyVolumeRow) {
         Spacer(Modifier.height(4.dp))
         Text(
             "Target ${row.band.low}–${row.band.high} · 4-week avg ${"%.1f".format(row.fourWeekAverage)}/wk",
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.tabular(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

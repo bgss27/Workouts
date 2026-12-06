@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.fittrack.app.ui.theme.Numeric
+import com.fittrack.app.ui.theme.tabular
 import kotlinx.coroutines.delay
 
 private val PRESET_SECONDS = listOf(60, 90, 120, 180, 300)
@@ -45,8 +47,10 @@ fun RestTimerSheet(
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = formatRestTime(remaining),
-                style = MaterialTheme.typography.displayLarge,
+                style = MaterialTheme.typography.displayLarge.tabular(),
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
                 color = if (isFinished) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurface
             )
@@ -114,8 +118,9 @@ fun RestBar(
             )
             Text(
                 text = formatRestTime(remaining),
-                style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.Bold,
+                style = Numeric.stat,
+                maxLines = 1,
+                softWrap = false,
                 color = if (over) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -184,7 +189,9 @@ private fun PresetChip(seconds: Int, modifier: Modifier = Modifier, onClick: () 
     ) {
         Text(
             text = formatPreset(seconds),
-            style = MaterialTheme.typography.labelMedium
+            style = MaterialTheme.typography.labelMedium.tabular(),
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }

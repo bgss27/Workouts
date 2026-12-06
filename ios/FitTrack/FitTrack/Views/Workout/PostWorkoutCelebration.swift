@@ -22,7 +22,7 @@ struct PostWorkoutCelebration: View {
 
             VStack(spacing: 18) {
                 Image(systemName: hasPRs ? "trophy.fill" : "checkmark.seal.fill")
-                    .font(.system(size: 60))
+                    .fitScaledFont(60)
                     .foregroundStyle(hasPRs ? Color.yellow : Color.fitPrimary)
                     .scaleEffect(trophyScale)
 
@@ -30,7 +30,7 @@ struct PostWorkoutCelebration: View {
                     .font(.system(.title2, design: .rounded).bold())
                     .multilineTextAlignment(.center)
 
-                HStack(spacing: 10) {
+                StatRow {
                     SummaryStat(value: "\(summary.durationMinutes)", label: "min")
                     SummaryStat(value: "\(summary.setCount)", label: "sets")
                     SummaryStat(value: summary.volumeText, label: summary.unit)
@@ -38,7 +38,7 @@ struct PostWorkoutCelebration: View {
 
                 if summary.streakWeeks > 1 {
                     Label("\(summary.streakWeeks)-week streak", systemImage: "flame.fill")
-                        .font(.caption.bold())
+                        .font(.fitSupportingStrong)
                         .foregroundStyle(Color.fitOnPrimary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
@@ -53,24 +53,23 @@ struct PostWorkoutCelebration: View {
                         }
                         if prs.count > 3 {
                             Text("+\(prs.count - 3) more")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                                .font(.fitSupporting)
+                                .foregroundColor(.fitOnSurfaceVariant)
                         }
                     }
                 }
 
-                HStack(spacing: 10) {
-                    Button {
-                        shareImage = WorkoutShareRenderer.render(summary)
-                    } label: {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                // Side by side while both labels fit on one line; stacked
+                // at text sizes where they would not.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        shareButton.fixedSize(horizontal: true, vertical: false)
+                        continueButton
                     }
-                    .buttonStyle(TonalButtonStyle())
-
-                    Button(action: onDismiss) {
-                        Text("Continue")
+                    VStack(spacing: 8) {
+                        continueButton
+                        shareButton
                     }
-                    .buttonStyle(PrimaryButtonStyle())
                 }
                 .padding(.top, 4)
             }
@@ -100,6 +99,22 @@ struct PostWorkoutCelebration: View {
         }
     }
 
+    private var shareButton: some View {
+        Button {
+            shareImage = WorkoutShareRenderer.render(summary)
+        } label: {
+            Label("Share", systemImage: "square.and.arrow.up")
+        }
+        .buttonStyle(TonalButtonStyle())
+    }
+
+    private var continueButton: some View {
+        Button(action: onDismiss) {
+            Text("Continue")
+        }
+        .buttonStyle(PrimaryButtonStyle())
+    }
+
     private var headline: String {
         if prs.count == 1 { return "New Personal Record!" }
         if prs.count > 1 { return "\(prs.count) New PRs!" }
@@ -118,17 +133,16 @@ private struct SummaryStat: View {
     var body: some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.system(size: 24, weight: .heavy, design: .rounded))
+                .font(.fitStat)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            Text(label.uppercased())
-                .font(.caption2.weight(.bold))
-                .tracking(1.2)
-                .foregroundStyle(Color.fitOnSurfaceVariant)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            Overline(text: label)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
+        .padding(.horizontal, 10)
         .background(Color.fitSurfaceHigh)
         .fitControlShape()
     }
@@ -144,18 +158,19 @@ private struct PrRow: View {
                 .foregroundColor(.fitTrackSuccess)
             VStack(alignment: .leading, spacing: 2) {
                 Text(pr.exerciseName)
-                    .font(.subheadline.bold())
+                    .font(.fitRowTitle)
                 Text("Previous: \(format(pr.previousBest1RM)) \(displayUnit)")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .font(.fitMeta)
+                    .foregroundColor(.fitOnSurfaceVariant)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text("\(format(pr.newBest1RM)) \(displayUnit)")
-                    .font(.subheadline.bold())
+                    .font(.fitRowTitle)
+                    .monospacedDigit()
                     .foregroundColor(.fitTrackSuccess)
                 Text("+\(format(pr.delta))")
-                    .font(.caption2)
+                    .font(.fitMeta)
                     .foregroundColor(.fitTrackSuccess)
             }
         }

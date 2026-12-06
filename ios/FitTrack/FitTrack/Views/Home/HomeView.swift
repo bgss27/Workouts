@@ -4,6 +4,11 @@ import Charts
 
 struct HomeView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Width of a plan-day card; grows with the text size.
+    @ScaledMetric(relativeTo: .body) private var planCardWidth: CGFloat = 176
+    /// Icon box of a quick-action tile, so the four stay the same height.
+    @ScaledMetric(relativeTo: .body) private var quickIconBox: CGFloat = 24
     @EnvironmentObject private var healthKit: HealthKitService
     @EnvironmentObject var proManager: ProManager
     @Query(sort: \Workout.startTime, order: .reverse) private var workouts: [Workout]
@@ -71,11 +76,11 @@ struct HomeView: View {
                                 Image(systemName: "star.fill")
                                     .foregroundColor(.yellow)
                                 VStack(alignment: .leading) {
-                                    Text("Upgrade to Pro").font(.subheadline.bold())
-                                    Text(FeatureCatalog.proTagline).font(.caption).opacity(0.7)
+                                    Text("Upgrade to Pro").font(.fitRowTitle)
+                                    Text(FeatureCatalog.proTagline).font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.right").opacity(0.5)
+                                SmallChevron()
                             }
                             .padding()
                             .fitCard()
@@ -107,12 +112,12 @@ struct HomeView: View {
                         HStack {
                             Image(systemName: "figure.mind.and.body")
                             VStack(alignment: .leading) {
-                                Text("Home Workout").font(.subheadline.bold())
+                                Text("Home Workout").font(.fitRowTitle)
                                 Text("No-equipment session for today's muscle group")
-                                    .font(.caption).opacity(0.7)
+                                    .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").opacity(0.5)
+                            SmallChevron()
                         }
                         .padding()
                         .fitCard()
@@ -245,21 +250,24 @@ struct HomeView: View {
 
     private func resumeTile(_ draft: WorkoutDraft) -> some View {
         let logged = draft.exercises.reduce(0) { $0 + $1.sets.filter { $0.isCompleted && !$0.isWarmup }.count }
+        // At larger text sizes the button moves under the text, which would
+        // otherwise be squeezed into a narrow column.
+        let stacked = typeSize >= .xLarge
+        let resume = Button("Resume") { navigateToResume = true }
+            .buttonStyle(CompactButtonStyle())
         return Tile {
-            HStack(spacing: 14) {
-                IconBadge(systemName: "play.fill", tint: .fitTertiary, size: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Workout in progress").font(.subheadline.weight(.semibold))
-                    Text("\(draft.exercises.count) exercises · \(logged) sets logged · started \(draft.startedAt.formatted(date: .omitted, time: .shortened))")
-                        .font(.caption).foregroundStyle(Color.fitOnSurfaceVariant)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 14) {
+                    IconBadge(systemName: "play.fill", tint: .fitTertiary, size: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Workout in progress").font(.fitRowTitle)
+                        Text("\(draft.exercises.count) exercises · \(logged) sets logged · started \(draft.startedAt.formatted(date: .omitted, time: .shortened))")
+                            .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
+                    }
+                    Spacer(minLength: 0)
+                    if !stacked { resume }
                 }
-                Spacer()
-                Button("Resume") { navigateToResume = true }
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(Color.fitPrimary)
-                    .foregroundStyle(Color.fitOnPrimary)
-                    .clipShape(Capsule())
+                if stacked { resume }
             }
         }
     }
@@ -271,7 +279,7 @@ struct HomeView: View {
             if !suggestions.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Improvement Tips")
-                        .font(.headline)
+                        .font(.fitSectionTitle)
                     ForEach(suggestions.prefix(3)) { s in
                         SuggestionCard(
                             suggestion: s,
@@ -335,13 +343,13 @@ struct HomeView: View {
     private var myPlanSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("My Plan").font(.headline)
+                Text("My Plan").font(.fitSectionTitle)
                 if let prog = userPlans.first?.programName {
-                    Text(prog).font(.caption).foregroundColor(.accentColor)
+                    Text(prog).font(.fitSupporting).foregroundColor(.accentColor)
                 }
                 Spacer()
                 NavigationLink("View All") { MyPlanView() }
-                    .font(.caption)
+                    .font(.fitSupporting)
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -350,19 +358,20 @@ struct HomeView: View {
                         NavigationLink(destination: ActiveWorkoutView(routine: plan.routine)) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(plan.programName != nil ? "Day \(plan.dayOrder)" : "Workout")
-                                    .font(.caption).foregroundColor(.accentColor)
+                                    .font(.fitSupporting).foregroundColor(.accentColor)
                                 Text(plan.routine?.name ?? "Workout")
-                                    .font(.subheadline.bold())
+                                    .font(.fitRowTitle)
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
                                 Text("\(plan.routine?.exercises.count ?? 0) exercises")
-                                    .font(.caption2).opacity(0.6)
+                                    .font(.fitMeta).foregroundStyle(Color.fitOnSurfaceVariant)
                                 Label("Start", systemImage: "play.fill")
-                                    .font(.caption.bold())
+                                    .font(.fitSupportingStrong)
                                     .padding(.horizontal, 12).padding(.vertical, 6)
                                     .accentFill()
                             }
                             .padding()
-                            .frame(width: 170)
+                            .frame(width: planCardWidth, alignment: .leading)
                             .fitCard()
                         }
                         .buttonStyle(.plain)
@@ -377,11 +386,11 @@ struct HomeView: View {
             HStack {
                 Image(systemName: "calendar")
                 VStack(alignment: .leading) {
-                    Text("Set up your workout plan").font(.subheadline.bold())
-                    Text("Choose a 3-day or 5-day program").font(.caption).opacity(0.7)
+                    Text("Set up your workout plan").font(.fitRowTitle)
+                    Text("Choose a 3-day or 5-day program").font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").opacity(0.5)
+                SmallChevron()
             }
             .padding()
             .fitCard()
@@ -415,20 +424,31 @@ struct HomeView: View {
 
         return Tile {
             VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Overline(text: "Your progress")
-                    Spacer()
-                    HStack(spacing: 5) {
-                        Image(systemName: "flame.fill").font(.caption.weight(.bold))
-                        Text(streak.currentWeeks > 0 ? "\(streak.currentWeeks)-week streak" : "Start a streak")
-                            .font(.caption.weight(.semibold))
-                    }
-                    .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(streak.currentWeeks > 0 ? Color.fitPrimary : Color.fitSurfaceHigh)
-                    .foregroundStyle(streak.currentWeeks > 0 ? Color.fitOnPrimary : Color.fitOnSurfaceVariant)
-                    .clipShape(Capsule())
+                let streakPill = HStack(spacing: 5) {
+                    Image(systemName: "flame.fill").font(.caption.weight(.bold))
+                    Text(streak.currentWeeks > 0 ? "\(streak.currentWeeks)-week streak" : "Start a streak")
+                        .font(.caption.weight(.semibold))
+                        .monospacedDigit()
+                        .lineLimit(1)
                 }
-                HStack(alignment: .top) {
+                .fixedSize()
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(streak.currentWeeks > 0 ? Color.fitPrimary : Color.fitSurfaceHigh)
+                .foregroundStyle(streak.currentWeeks > 0 ? Color.fitOnPrimary : Color.fitOnSurfaceVariant)
+                .clipShape(Capsule())
+                // The pill drops under the label when both no longer fit.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Overline(text: "Your progress").fixedSize()
+                        Spacer(minLength: 8)
+                        streakPill
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Overline(text: "Your progress")
+                        streakPill
+                    }
+                }
+                StatRow {
                     StatValue(value: "\(completed.count)", label: "Total", tint: .fitPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     StatValue(value: "\(thisWeek)", label: "This week")
@@ -452,8 +472,14 @@ struct HomeView: View {
         }
     }
 
+    /// Four shortcuts in a row; two by two once the text is too large for
+    /// four labels to fit on one line.
     private var quickActions: some View {
-        HStack(spacing: 12) {
+        let columns = Array(
+            repeating: GridItem(.flexible(), spacing: 12),
+            count: typeSize >= .xxLarge ? 2 : 4
+        )
+        return LazyVGrid(columns: columns, spacing: 12) {
             NavigationLink(destination: ActiveWorkoutView(routine: nil)) {
                 quickActionCard(icon: "dumbbell.fill", label: "Workout")
             }
@@ -472,9 +498,9 @@ struct HomeView: View {
 
     private func quickActionCard(icon: String, label: String) -> some View {
         VStack(spacing: 4) {
-            // Fixed icon box so the four tiles are the same height.
-            Image(systemName: icon).frame(height: 24)
-            Text(label).font(.caption2).lineLimit(1).minimumScaleFactor(0.8)
+            // Same icon box in every tile so the four are the same height.
+            Image(systemName: icon).font(.body).frame(height: quickIconBox)
+            Text(label).font(.fitMeta).lineLimit(1).minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
@@ -484,26 +510,26 @@ struct HomeView: View {
     private var recentWorkoutsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Recent Workouts").font(.headline)
+                Text("Recent Workouts").font(.fitSectionTitle)
                 Spacer()
                 NavigationLink("See all") { WorkoutHistoryView() }
-                    .font(.caption)
+                    .font(.fitSupporting)
             }
             if workouts.filter(\.isCompleted).isEmpty {
                 Text("No workouts yet. Start your first one!")
-                    .font(.caption).opacity(0.6)
+                    .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                     .frame(maxWidth: .infinity).padding(.vertical, 32)
             } else {
                 ForEach(workouts.filter(\.isCompleted).prefix(5), id: \.self) { workout in
                     HStack {
                         VStack(alignment: .leading) {
-                            Text(workout.startTime, style: .date).font(.subheadline.bold())
+                            Text(workout.startTime, style: .date).font(.fitRowTitle)
                             Text("\(workout.exercises.count) exercises")
-                                .font(.caption).opacity(0.6)
+                                .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                         }
                         Spacer()
                         if let mins = workout.durationMinutes {
-                            Text("\(mins) min").font(.caption).foregroundColor(.accentColor)
+                            Text("\(mins) min").font(.fitSupporting).foregroundColor(.accentColor)
                         }
                     }
                     .padding()
@@ -534,10 +560,10 @@ private struct StepsCard: View {
                     .background(Color.blue.opacity(0.15))
                     .fitControlShape()
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Steps").font(.subheadline.bold())
+                    Text("Steps").font(.fitRowTitle)
                     Text(subtitle)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                        .font(.fitSupporting)
+                        .foregroundColor(.fitOnSurfaceVariant)
                 }
                 Spacer()
                 if promptNeeded {
@@ -549,11 +575,11 @@ private struct StepsCard: View {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(summary.today.formatted())
-                            .font(.title.bold())
+                            .font(.fitStat)
+                            .monospacedDigit()
                             .lineLimit(1)
-                        Text("TODAY")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
+                            .minimumScaleFactor(0.6)
+                        Overline(text: "Today")
                     }
                     Spacer()
                     weekBars(summary.daily)
@@ -577,7 +603,7 @@ private struct StepsCard: View {
             ForEach(Array(daily.enumerated()), id: \.offset) { index, value in
                 let fraction = max(CGFloat(value) / CGFloat(maxValue), 0.08)
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(index == daily.count - 1 ? Color.accentColor : Color.secondary.opacity(0.3))
+                    .fill(index == daily.count - 1 ? Color.accentColor : Color.fitOnSurfaceVariant.opacity(0.3))
                     .frame(width: 10, height: 40 * fraction)
             }
         }
@@ -598,8 +624,8 @@ private struct HomeStat: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(label)
-                .font(.caption2)
-                .foregroundColor(.secondary)
+                .font(.fitMeta)
+                .foregroundColor(.fitOnSurfaceVariant)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -650,10 +676,10 @@ struct WorkoutHistoryView: View {
 
     private var emptyState: some View {
         VStack(spacing: 12) {
-            Image(systemName: "dumbbell.fill").font(.system(size: 48)).opacity(0.3)
+            Image(systemName: "dumbbell.fill").fitScaledFont(48).foregroundStyle(Color.fitOnSurfaceVariant.opacity(0.5))
             Text("No workout history").font(.headline)
             Text("Complete your first workout to see it here.")
-                .font(.caption).opacity(0.6)
+                .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
         }
         .padding(32)
     }
@@ -686,14 +712,14 @@ private struct WorkoutHistoryRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(dateText).font(.subheadline.bold())
+            Text(dateText).font(.fitRowTitle)
             Text(summary)
-                .font(.caption).opacity(0.7)
+                .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                 .lineLimit(2)
             HStack(spacing: 12) {
-                Text(timeText).font(.caption2).opacity(0.5)
+                Text(timeText).font(.fitMeta).foregroundStyle(Color.fitOnSurfaceVariant)
                 if let mins = workout.durationMinutes {
-                    Text("\(mins) min").font(.caption2).foregroundColor(.accentColor)
+                    Text("\(mins) min").font(.fitMeta).foregroundColor(.accentColor)
                 }
             }
         }
@@ -747,14 +773,14 @@ struct ExerciseProgressView: View {
                 }
 
                 Text("Select an exercise to view progress")
-                    .font(.subheadline.bold())
+                    .font(.fitRowTitle)
                     .padding(.horizontal, Fit.gutter)
 
                 if historyLoaded && filteredExercises.isEmpty {
                     Text(selectedMuscleGroup == nil
                          ? "Complete a workout to see your exercises here."
                          : "No logged exercises for this muscle group yet.")
-                        .font(.caption)
+                        .font(.fitSupporting)
                         .foregroundStyle(Color.fitOnSurfaceVariant)
                         .padding(.horizontal, Fit.gutter)
                 }
@@ -766,7 +792,7 @@ struct ExerciseProgressView: View {
                                 VStack(alignment: .leading) {
                                     Text(exercise.name).font(.subheadline)
                                     Text(exercise.muscleGroup.displayName)
-                                        .font(.caption).opacity(0.6)
+                                        .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                                 }
                                 Spacer()
                                 if let points = sparklineData[exercise.persistentModelID] {
@@ -844,7 +870,7 @@ struct ExerciseProgressView: View {
 
             if visible.isEmpty {
                 Text("No data yet — complete a workout with this exercise to see your progress.")
-                    .font(.caption).opacity(0.7)
+                    .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                     .padding(.horizontal)
             } else {
                 let oneRmAxis = "Est. 1RM (\(unit))"
@@ -862,7 +888,7 @@ struct ExerciseProgressView: View {
                 // Charts' built-in transition instead of a hard cut.
                 .animation(.easeInOut(duration: 0.6), value: exercise.persistentModelID)
 
-                Text("Total Volume (\(unit))").font(.caption.bold()).padding(.horizontal)
+                Text("Total Volume (\(unit))").font(.fitSupportingStrong).padding(.horizontal)
                 Chart(visible, id: \.date) { point in
                     BarMark(x: .value("Date", point.date), y: .value(volumeAxis, toDisplay(point.totalVolume)))
                         .foregroundStyle(Color.accentColor.opacity(0.6))
@@ -892,14 +918,14 @@ private struct FullHistoryUpgradeCta: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Showing the last \(ProManager.FreeTier.historyDays) days")
-                .font(.subheadline.bold())
+                .font(.fitRowTitle)
             Text("\(hiddenCount) \(unit) hidden. Unlock full history with Pro.")
-                .font(.caption).opacity(0.7)
+                .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
             NavigationLink {
                 UpgradeView()
             } label: {
                 Label("Unlock with Pro", systemImage: "star.fill")
-                    .font(.caption.bold())
+                    .font(.fitSupportingStrong)
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .accentFill()
             }

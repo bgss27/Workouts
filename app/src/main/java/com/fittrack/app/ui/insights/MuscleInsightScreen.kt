@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.fittrack.app.ui.theme.tabular
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fittrack.app.di.AppModule
 import com.fittrack.app.ui.components.DetailHeader
@@ -88,7 +89,7 @@ fun MuscleInsightScreen(
                             Text(
                                 "Running ML analysis...",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -230,7 +231,7 @@ private fun InsightsPaywallTeaser(
             Text(
                 "Unlock plateau detection, frequency analysis, and personalized recommendations for $displayNames.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(12.dp))
             SmallPrimaryButton(text = "Unlock with Pro", icon = Icons.Default.Star, onClick = onUpgrade)
@@ -255,7 +256,7 @@ private fun InsightsPaywallFooter(onUpgrade: () -> Unit) {
             Text(
                 "Unlock insights for every muscle group with Pro.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(12.dp))
             SmallPrimaryButton(text = "Upgrade to Pro", icon = Icons.Default.Star, onClick = onUpgrade)
@@ -328,8 +329,8 @@ private fun ScoreCard(insight: MuscleInsight) {
 @Composable
 private fun ScoreItem(label: String, value: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleMedium, color = color)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+        Text(value, style = MaterialTheme.typography.titleMedium.tabular(), color = color)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -380,7 +381,7 @@ private fun TrendRow(label: String, trend: TrendDirection, regression: LinearReg
                 Text(
                     "R²=${String.format("%.2f", it.rSquared)}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -423,7 +424,7 @@ private fun RecoveryCard(insight: MuscleInsight) {
             Text(
                 insight.trainingPhase.description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -462,14 +463,14 @@ private fun RecommendationCard(rec: MlRecommendation) {
                     Text(
                         "${(rec.confidence * 100).toInt()}%",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     rec.description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -522,7 +523,7 @@ private fun ExerciseInsightCard(insight: ExerciseInsight) {
             Text(
                 "${insight.sessionCount} sessions logged",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -545,8 +546,8 @@ private fun OverviewCard(insight: MuscleInsight, onClick: () -> Unit) {
                     )
                     Text(
                         "${String.format("%.0f", insight.weeklyVolumeSets)} sets/wk",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (insight.isPlateaued) {
                         Text("Plateaued", style = MaterialTheme.typography.labelSmall, color = FitTrackTheme.colors.warning)
@@ -563,10 +564,10 @@ private fun OverviewCard(insight: MuscleInsight, onClick: () -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     "${insight.overallScore.toInt()}",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineSmall.tabular(),
                     color = scoreColor(insight.overallScore)
                 )
-                Text("Score", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                Text("Score", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -581,7 +582,7 @@ private fun trendColor(trend: TrendDirection): Color {
         TrendDirection.FLAT, TrendDirection.NO_CLEAR_TREND -> c.warning
         TrendDirection.SLIGHTLY_DECLINING -> c.danger.copy(alpha = 0.7f)
         TrendDirection.DECLINING -> c.danger
-        TrendDirection.INSUFFICIENT_DATA -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+        TrendDirection.INSUFFICIENT_DATA -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 }
 

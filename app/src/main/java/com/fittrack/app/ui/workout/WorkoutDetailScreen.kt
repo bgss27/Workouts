@@ -12,7 +12,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.fittrack.app.ui.theme.tabular
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fittrack.app.data.WeightUnits
 import com.fittrack.app.data.SetFormat
@@ -86,7 +88,7 @@ fun WorkoutDetailScreen(
                                 val duration = (endTime - w.workout.startTime) / 60000
                                 Text(
                                     text = "Duration: ${duration} minutes",
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = MaterialTheme.typography.bodyMedium.tabular(),
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -107,27 +109,28 @@ fun WorkoutDetailScreen(
                     Column {
                         Text(
                             text = detail.exerciseName,
-                            style = MaterialTheme.typography.titleSmall
+                            style = MaterialTheme.typography.titleMedium
                         )
                         Text(
                             text = detail.muscleGroup,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
                         val mode = detail.trackingMode
-                        // Header
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Set", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                        // Header. Numbers sit in right-aligned columns with
+                        // tabular digits so they line up down the table.
+                        val headerStyle = MaterialTheme.typography.labelSmall
+                        val headerColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        val cellStyle = MaterialTheme.typography.bodySmall.tabular()
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text("Set", style = headerStyle, color = headerColor, modifier = Modifier.weight(1f))
                             if (mode == TrackingMode.WEIGHT_REPS) {
-                                Text("Weight ($unit)", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
-                                Text("Reps", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                                Text("Weight ($unit)", style = headerStyle, color = headerColor, textAlign = TextAlign.End, modifier = Modifier.weight(1.4f))
+                                Text("Reps", style = headerStyle, color = headerColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
                             } else {
-                                Text(mode.displayName, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(2f))
+                                Text(mode.displayName, style = headerStyle, color = headerColor, textAlign = TextAlign.End, modifier = Modifier.weight(2.4f))
                             }
                         }
                         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -136,12 +139,11 @@ fun WorkoutDetailScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 2.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                    .padding(vertical = 3.dp),
                             ) {
                                 Text(
                                     text = set.setType.badge ?: "${set.setNumber}",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = cellStyle,
                                     modifier = Modifier.weight(1f),
                                     color = if (set.isWarmup) MaterialTheme.colorScheme.tertiary
                                     else MaterialTheme.colorScheme.onSurface
@@ -150,19 +152,22 @@ fun WorkoutDetailScreen(
                                     Text(
                                         // Bodyweight sets are stored at 0 kg.
                                         text = if (set.weightKg <= 0.0) "BW" else WeightUnits.format(set.weightKg, unit),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier.weight(1f)
+                                        style = cellStyle,
+                                        textAlign = TextAlign.End,
+                                        modifier = Modifier.weight(1.4f)
                                     )
                                     Text(
                                         text = "${set.reps}",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = cellStyle,
+                                        textAlign = TextAlign.End,
                                         modifier = Modifier.weight(1f)
                                     )
                                 } else {
                                     Text(
                                         text = SetFormat.describe(mode, set.weightKg, set.reps, set.durationSeconds, set.distanceMeters, unit),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier.weight(2f)
+                                        style = cellStyle,
+                                        textAlign = TextAlign.End,
+                                        modifier = Modifier.weight(2.4f)
                                     )
                                 }
                             }
@@ -175,8 +180,10 @@ fun WorkoutDetailScreen(
                             val totalVolumeKg = workingSets.sumOf { it.weightKg * it.reps }
                             Text(
                                 text = "Total volume: ${WeightUnits.format(totalVolumeKg, unit)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
+                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                color = MaterialTheme.colorScheme.primary,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }

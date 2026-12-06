@@ -11,8 +11,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -42,16 +45,22 @@ import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.fittrack.app.ui.theme.Numeric
 
 // ---------------------------------------------------------------------------
 // FitTrack design system
@@ -60,7 +69,7 @@ import androidx.compose.ui.unit.dp
 //   ScreenHeader / DetailHeader  — large titles, no app-bar chrome
 //   Tile                         — the card: container-low fill + hairline border
 //   IconBadge                    — tinted rounded square behind an icon
-//   StatTile / StatValue         — numerals-first stat blocks
+//   StatTile / StatValue / StatRow — numerals-first stat blocks (Numeric styles)
 //   PillChip / PillChipRow       — the one selectable chip, no outlines
 //   TagChip                      — small static label (difficulty, counts)
 //   PrimaryButton / TonalButton  — capsule CTAs, 56dp minimum
@@ -121,11 +130,23 @@ fun ScreenHeader(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+            // The title follows the text size setting until one of its words
+            // no longer fits beside the actions; it never breaks mid-word.
+            val titleStyle = MaterialTheme.typography.headlineLarge
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val fitted = rememberFittingDensity(
+                    words = title.split(' '),
+                    style = titleStyle,
+                    maxWidthPx = constraints.maxWidth,
+                )
+                CompositionLocalProvider(LocalDensity provides fitted) {
+                    Text(
+                        text = title,
+                        style = titleStyle,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically, content = actions)
     }
@@ -229,7 +250,12 @@ fun IconBadge(
     }
 }
 
-/** Big numeral with a small caps label beneath. */
+/**
+ * Big numeral with a small caps label beneath. The numeral is [Numeric.stat]
+ * unless [valueStyle] says otherwise ([Numeric.hero] for a screen's one key
+ * number). For several stats side by side use [StatRow], which stacks them
+ * when the text size setting makes them too wide.
+ */
 @Composable
 fun StatValue(
     value: String,
@@ -237,20 +263,114 @@ fun StatValue(
     modifier: Modifier = Modifier,
     valueColor: Color = MaterialTheme.colorScheme.onSurface,
     align: Alignment.Horizontal = Alignment.Start,
+    valueStyle: TextStyle = Numeric.stat,
+    labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     Column(modifier = modifier, horizontalAlignment = align) {
         Text(
             text = value,
-            style = MaterialTheme.typography.headlineMedium,
+            style = valueStyle,
             color = valueColor,
             maxLines = 1,
+            softWrap = false,
         )
-        Text(
-            text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = if (align == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start,
-        )
+        // The small caps label stops growing at 1.5x so it never outgrows
+        // the numeral above it.
+        CompositionLocalProvider(LocalDensity provides statLabelDensity()) {
+            Text(
+                text = label.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = labelColor,
+                textAlign = if (align == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start,
+            )
+        }
+    }
+}
+
+/** Density for a stat's small caps label: the text size setting capped at 1.5x. */
+@Composable
+private fun statLabelDensity(): Density {
+    val current = LocalDensity.current
+    return remember(current) {
+        if (current.fontScale <= 1.5f) current else Density(current.density, 1.5f)
+    }
+}
+
+/** One entry of a [StatRow]: the numeral and its small caps label. */
+data class Stat(val value: String, val label: String)
+
+/**
+ * Stats side by side in [columns] equal columns. When the text size setting
+ * makes a numeral (or the longest word of a label) wider than its column, each
+ * stat takes its own width and the row wraps onto the next line, instead of
+ * shrinking, clipping or colliding.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun StatRow(
+    stats: List<Stat>,
+    modifier: Modifier = Modifier,
+    columns: Int = stats.size,
+    valueStyle: TextStyle = Numeric.stat,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface,
+    labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    align: Alignment.Horizontal = Alignment.CenterHorizontally,
+) {
+    if (stats.isEmpty()) return
+    val gap = 12.dp
+    val labelStyle = MaterialTheme.typography.labelSmall
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelDensity = statLabelDensity()
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val columnWidth = (constraints.maxWidth - with(density) { gap.roundToPx() } * (columns - 1)) / columns
+        // Widest thing that must stay on one line: a numeral, or one word of a label.
+        val widest = remember(stats, valueStyle, labelStyle, density) {
+            stats.maxOf { stat ->
+                val value = measurer.measure(stat.value, valueStyle, maxLines = 1, softWrap = false, density = density).size.width
+                val word = stat.label.uppercase().split(' ').maxOf {
+                    measurer.measure(it, labelStyle, maxLines = 1, softWrap = false, density = labelDensity).size.width
+                }
+                maxOf(value, word)
+            }
+        }
+        if (widest <= columnWidth) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                stats.forEach { stat ->
+                    StatValue(
+                        value = stat.value,
+                        label = stat.label,
+                        modifier = Modifier.weight(1f),
+                        valueColor = valueColor,
+                        align = align,
+                        valueStyle = valueStyle,
+                        labelColor = labelColor,
+                    )
+                }
+                // Pad a short row so its stats keep the grid's columns.
+                repeat(columns - stats.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
+        } else {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(24.dp, align),
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                stats.forEach { stat ->
+                    StatValue(
+                        value = stat.value,
+                        label = stat.label,
+                        valueColor = valueColor,
+                        align = align,
+                        valueStyle = valueStyle,
+                        labelColor = labelColor,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -527,11 +647,11 @@ fun ListRow(
     ) {
         if (icon != null) IconBadge(icon = icon, tint = iconTint, size = 36.dp)
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(title, style = MaterialTheme.typography.titleMedium)
             if (subtitle != null) {
                 Text(
                     subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -588,6 +708,52 @@ fun Overline(text: String, modifier: Modifier = Modifier) {
         // Meant to sit inside an already gutter-padded list; only a small inset.
         modifier = modifier.padding(horizontal = 4.dp, vertical = 6.dp),
     )
+}
+
+/**
+ * The current density, with the text size setting stepped down only as far as
+ * needed for every one of [words] to fit on one line of [maxWidthPx] in
+ * [style] (and never above [maxScale]). For text with a hard width budget and
+ * nowhere to wrap: tab labels, a one-word screen title beside its actions.
+ * Never goes below the default size (scale 1.0).
+ */
+@Composable
+fun rememberFittingDensity(
+    words: List<String>,
+    style: TextStyle,
+    maxWidthPx: Int,
+    maxScale: Float = Float.MAX_VALUE,
+): Density {
+    val current = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    return remember(words, style, maxWidthPx, maxScale, current) {
+        var scale = minOf(current.fontScale, maxScale)
+        var candidate = Density(current.density, scale)
+        fun fits(d: Density) = words.all {
+            measurer.measure(it, style, maxLines = 1, softWrap = false, density = d).size.width <= maxWidthPx
+        }
+        while (scale > 1f && !fits(candidate)) {
+            scale = (scale - 0.05f).coerceAtLeast(1f)
+            candidate = Density(current.density, scale)
+        }
+        if (scale == current.fontScale) current else candidate
+    }
+}
+
+/**
+ * Whether every one of [words] fits on one line of [maxWidthPx] in [style] at
+ * the current text size setting. Lets a row of buttons stack instead of
+ * breaking a label mid-word.
+ */
+@Composable
+fun rememberWordsFit(words: List<String>, style: TextStyle, maxWidthPx: Int): Boolean {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    return remember(words, style, maxWidthPx, density) {
+        words.all {
+            measurer.measure(it, style, maxLines = 1, softWrap = false, density = density).size.width <= maxWidthPx
+        }
+    }
 }
 
 /** Provides [color] as the default content color for [content]. */

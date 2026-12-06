@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
@@ -37,13 +38,16 @@ import com.fittrack.app.di.AppModule
 import com.fittrack.app.domain.model.Suggestion
 import com.fittrack.app.ui.components.EmptyState
 import com.fittrack.app.ui.components.HeroCard
-import com.fittrack.app.ui.components.HeroStat
+import com.fittrack.app.ui.components.HeroInkMuted
+import com.fittrack.app.ui.components.HeroStatRow
+import com.fittrack.app.ui.components.Stat
 import com.fittrack.app.ui.components.IconBadge
 import com.fittrack.app.ui.components.ScreenGutter
 import com.fittrack.app.ui.components.ScreenHeader
 import com.fittrack.app.ui.components.SectionHeader
 import com.fittrack.app.ui.components.SuggestionCard
 import com.fittrack.app.ui.components.Tile
+import com.fittrack.app.ui.theme.tabular
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
@@ -228,7 +232,8 @@ fun HomeScreen(
             // Quick actions: the two primary entry points, side by side.
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    // Equal heights even when one label wraps at a large text size.
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     QuickActionTile(
@@ -237,7 +242,7 @@ fun HomeScreen(
                         subtitle = "Log sets as you go",
                         tint = MaterialTheme.colorScheme.primary,
                         onClick = onStartWorkout,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                     // Labeled "Home Workout" (not just an icon) so it can't be
                     // confused with the bottom-nav Home destination.
@@ -247,7 +252,7 @@ fun HomeScreen(
                         subtitle = "Built from your gear",
                         tint = FitTrackTheme.colors.info,
                         onClick = { showHomeSheet = true },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
             }
@@ -268,7 +273,9 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(planDays) { day ->
-                            Tile(modifier = Modifier.width(180.dp)) {
+                            // Wider at large text sizes so names keep their room.
+                            val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
+                            Tile(modifier = Modifier.width(180.dp * fontScale)) {
                                 Text(
                                     text = day.dayLabel.uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
@@ -321,7 +328,7 @@ fun HomeScreen(
                         Text(
                             text = "Your Progress",
                             style = MaterialTheme.typography.labelLarge,
-                            color = com.fittrack.app.ui.theme.VoltInk.copy(alpha = 0.8f),
+                            color = HeroInkMuted,
                             modifier = Modifier.weight(1f),
                         )
                         // Weekly streak pill: ink on lime so it reads on the hero.
@@ -351,18 +358,13 @@ fun HomeScreen(
                         }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        HeroStat(value = "$workoutCount", label = "Total", modifier = Modifier.weight(1f))
-                        HeroStat(value = "$workoutsThisWeek", label = "This Week", modifier = Modifier.weight(1f))
-                        HeroStat(
-                            value = formatVolume(totalVolumeKg, unit),
-                            label = "Volume ($unit)",
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    HeroStatRow(
+                        stats = listOf(
+                            Stat("$workoutCount", "Total"),
+                            Stat("$workoutsThisWeek", "This Week"),
+                            Stat(formatVolume(totalVolumeKg, unit), "Volume ($unit)"),
+                        ),
+                    )
                 }
             }
 
@@ -447,15 +449,17 @@ fun HomeScreen(
                             // Calendar-style date badge
                             Column(
                                 modifier = Modifier
-                                    .size(width = 52.dp, height = 56.dp)
                                     .clip(MaterialTheme.shapes.small)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+                                    // A minimum, not a fixed size: grows with the text size setting.
+                                    .defaultMinSize(minWidth = 52.dp, minHeight = 56.dp)
+                                    .padding(horizontal = 6.dp, vertical = 4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Text(
                                     text = dayFormat.format(start),
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = MaterialTheme.typography.titleLarge.tabular(),
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
@@ -482,7 +486,7 @@ fun HomeScreen(
                                 ) {
                                     Text(
                                         text = timeFormat.format(start),
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.bodySmall.tabular(),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     if (workoutWithExercises.workout.endTime != null) {
@@ -494,7 +498,7 @@ fun HomeScreen(
                                         )
                                         Text(
                                             text = "${duration} min",
-                                            style = MaterialTheme.typography.labelMedium,
+                                            style = MaterialTheme.typography.labelMedium.tabular(),
                                             color = MaterialTheme.colorScheme.primary,
                                             fontWeight = FontWeight.SemiBold
                                         )
@@ -568,18 +572,19 @@ private fun QuickActionTile(
     Tile(modifier = modifier, onClick = onClick) {
         IconBadge(icon = icon, tint = tint)
         Spacer(modifier = Modifier.height(12.dp))
+        // Two lines each, so large text wraps at a word instead of truncating.
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -612,7 +617,7 @@ private fun PromptTile(
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -641,7 +646,7 @@ private fun PickRoutineDialog(
                     text = "Step 1 of 2 — choose which routine you want to train. " +
                         "Next you'll pick which existing day to convert.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 androidx.compose.foundation.lazy.LazyColumn(
@@ -666,7 +671,7 @@ private fun PickRoutineDialog(
                                         Text(
                                             text = opt.exercisePreview,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
@@ -701,7 +706,7 @@ private fun PickDayDialog(
                         "'$routineName'. The recommended day is highlighted; it's the " +
                         "one most spaced out from your existing ${swap.suggestion.muscleGroup.displayName.lowercase()} days.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 androidx.compose.foundation.lazy.LazyColumn(
@@ -727,7 +732,7 @@ private fun PickDayDialog(
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (isAlreadyTarget) MaterialTheme.colorScheme.error
-                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             },
                             colors = if (isRecommended) ListItemDefaults.colors(
@@ -783,7 +788,7 @@ private fun StepsTile(
                         summary == null -> "Reading from Health Connect…"
                         else -> "7-day average ${"%,d".format(summary.weeklyAverage)}"
                     },
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

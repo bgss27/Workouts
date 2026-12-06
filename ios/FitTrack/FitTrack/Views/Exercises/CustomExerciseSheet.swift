@@ -39,7 +39,7 @@ struct CustomExerciseSheet: View {
                             Label("Free plan holds \(freeLimit) custom exercises", systemImage: "lock.fill")
                                 .font(.subheadline.weight(.semibold))
                             Text("Upgrade to Pro for unlimited custom exercises.")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.fitSupporting).foregroundStyle(Color.fitOnSurfaceVariant)
                             NavigationLink { UpgradeView() } label: {
                                 Text("See Pro")
                             }
@@ -54,7 +54,7 @@ struct CustomExerciseSheet: View {
                         .onChange(of: name) { _, _ in duplicateName = false }
                     if duplicateName {
                         Text("An exercise with this name already exists.")
-                            .font(.caption).foregroundStyle(Color.fitTertiary)
+                            .font(.fitSupporting).foregroundStyle(Color.fitTertiary)
                     }
                     Picker("Primary muscle", selection: $muscleGroup) {
                         ForEach(MuscleGroup.allCases) { Text($0.displayName).tag($0) }

@@ -13,8 +13,8 @@ struct MovementAnimationView: View {
         }
         .overlay(alignment: .bottom) {
             Text(pattern.rawValue)
-                .font(.caption2)
-                .foregroundColor(.secondary)
+                .font(.fitMeta)
+                .foregroundColor(.fitOnSurfaceVariant)
                 .padding(.bottom, 4)
         }
     }

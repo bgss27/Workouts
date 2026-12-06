@@ -27,7 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.withResumed
 import kotlinx.coroutines.Job
@@ -62,11 +64,14 @@ import com.fittrack.app.ui.components.ScreenGutter
 import com.fittrack.app.ui.components.Tile
 import com.fittrack.app.ui.components.TonalButton
 import com.fittrack.app.ui.components.fitTextFieldColors
+import com.fittrack.app.ui.components.rememberWordsFit
+import com.fittrack.app.ui.theme.Numeric
+import com.fittrack.app.ui.theme.tabular
 import kotlinx.coroutines.delay
 
 /** Default rest length auto-started when a working set is logged. */
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ActiveWorkoutScreen(
     appModule: AppModule,
@@ -341,7 +346,9 @@ fun ActiveWorkoutScreen(
                         }
                     }
                 )
-                // Slim status strip: live dot + state label, then derived counters.
+                // Status strip: live dot + elapsed time, then derived counters.
+                // The counters are separate pieces so that at large text sizes
+                // they wrap whole ("2/9 sets") instead of clipping.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -355,31 +362,43 @@ fun ActiveWorkoutScreen(
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary)
                     )
-                    Text(
-                        text = formatElapsed(uiState.elapsedSeconds),
-                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                    )
-                    Text(
-                        text = "elapsed",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = buildString {
-                            val doneExercises = uiState.exercises.count { it.isFinished }
-                            if (uiState.exercises.isNotEmpty()) {
-                                append("$doneExercises/${uiState.exercises.size} done  ·  ")
-                            }
-                            append("$completedSets/$totalSets sets")
-                            if (totalVolume > 0.0) {
-                                append("  ·  ")
-                                append("${totalVolume.toInt()} ${uiState.weightUnit}")
-                            }
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = formatElapsed(uiState.elapsedSeconds),
+                            style = Numeric.stat,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                        Text(
+                            text = "elapsed",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                    }
+                    val counters = buildList {
+                        val doneExercises = uiState.exercises.count { it.isFinished }
+                        if (uiState.exercises.isNotEmpty()) add("$doneExercises/${uiState.exercises.size} done")
+                        add("$completedSets/$totalSets sets")
+                        if (totalVolume > 0.0) add("${totalVolume.toInt()} ${uiState.weightUnit}")
+                    }
+                    FlowRow(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                    ) {
+                        counters.forEach { counter ->
+                            Text(
+                                text = counter,
+                                style = MaterialTheme.typography.labelLarge.tabular(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
                 }
             }
         },
@@ -410,19 +429,45 @@ fun ActiveWorkoutScreen(
                         onOpen = { showRestTimerSheet = true },
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val addButton: @Composable (Modifier) -> Unit = { m ->
                     TonalButton(
                         text = "Add exercise",
                         icon = Icons.Default.Add,
                         onClick = { showExercisePicker = true },
-                        modifier = Modifier.weight(1f),
+                        modifier = m,
                     )
+                }
+                val finishButton: @Composable (Modifier) -> Unit = { m ->
                     PrimaryButton(
                         text = "Finish",
                         enabled = finishState == FinishState.NotFinished,
                         onClick = { showFinishDialog = true },
-                        modifier = Modifier.weight(1f),
+                        modifier = m,
                     )
+                }
+                // Side by side while each label's words fit half the row; at
+                // larger text sizes the buttons stack so no word is broken.
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val gap = 12.dp
+                    // Button side padding (24 + 24) plus the leading icon and its gap.
+                    val chrome = 76.dp
+                    val sideBySide = rememberWordsFit(
+                        words = listOf("Add", "exercise", "Finish"),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        maxWidthPx = with(LocalDensity.current) { ((maxWidth - gap) / 2 - chrome).roundToPx() },
+                    )
+                    if (sideBySide) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            addButton(Modifier.weight(1f))
+                            finishButton(Modifier.weight(1f))
+                        }
+                    } else {
+                        // Stacked, the primary action goes on top (as on iOS).
+                        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                            finishButton(Modifier)
+                            addButton(Modifier)
+                        }
+                    }
                 }
             }
         }
@@ -495,7 +540,7 @@ fun ActiveWorkoutScreen(
                                 Text(
                                     text = guidance.warmupAdvice.description,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
 
                                 // Concrete warmup exercises for this workout's muscles
@@ -514,13 +559,13 @@ fun ActiveWorkoutScreen(
                                 Text(
                                     text = "Other tips",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 guidance.detailedTips.forEach { tip ->
                                     Row(modifier = Modifier.padding(vertical = 2.dp)) {
                                         Text("  •  ", style = MaterialTheme.typography.bodySmall)
                                         Text(tip, style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                                 if (guidance.intensityModifier < 1.0) {
@@ -850,13 +895,13 @@ private fun WarmupSectionView(section: WarmupSection) {
                 Text(
                     text = exercise.name,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = exercise.prescription +
                         (exercise.note?.let { " · $it" } ?: ""),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

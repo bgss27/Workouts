@@ -103,7 +103,8 @@ struct CalendarView: View {
             }
             Spacer()
             Text(monthLabel(displayedMonth))
-                .font(.title2.bold())
+                .font(.system(.title2, design: .rounded).bold())
+                .monospacedDigit()
             Spacer()
             Button {
                 if let next = cal.date(byAdding: .month, value: 1, to: displayedMonth) {
@@ -121,8 +122,8 @@ struct CalendarView: View {
         HStack {
             ForEach(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], id: \.self) { label in
                 Text(label)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .font(.fitMeta)
+                    .foregroundColor(.fitOnSurfaceVariant)
                     .frame(maxWidth: .infinity)
             }
         }
@@ -153,11 +154,11 @@ struct CalendarView: View {
         HStack(spacing: 16) {
             HStack(spacing: 6) {
                 Circle().fill(Color.fitTrackSuccess).frame(width: 8, height: 8)
-                Text("Worked out").font(.caption2).foregroundColor(.secondary)
+                Text("Worked out").font(.fitMeta).foregroundColor(.fitOnSurfaceVariant)
             }
             HStack(spacing: 6) {
                 Circle().fill(Color.fitTrackDanger).frame(width: 8, height: 8)
-                Text("Missed").font(.caption2).foregroundColor(.secondary)
+                Text("Missed").font(.fitMeta).foregroundColor(.fitOnSurfaceVariant)
             }
             Spacer()
         }
@@ -169,7 +170,7 @@ struct CalendarView: View {
         if let date = selectedDate, let day = grid.first(where: { cal.isDate($0.date, inSameDayAs: date) }) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(longDateLabel(date))
-                    .font(.headline)
+                    .font(.fitSectionTitle)
                     .padding(.horizontal, Fit.gutter)
 
                 if !day.workouts.isEmpty {
@@ -206,14 +207,14 @@ struct CalendarView: View {
                             NavigationLink {
                                 ActiveWorkoutView(routine: nil)
                             } label: {
-                                Text("Start").font(.subheadline.bold())
+                                Text("Start").font(.fitRowTitle)
                             }
                         }
                         Button {
                             logPastDate = date
                         } label: {
                             Label("Log a past workout for today", systemImage: "clock.arrow.circlepath")
-                                .font(.caption)
+                                .font(.fitSupporting)
                         }
                     }
                     .padding()
@@ -222,18 +223,18 @@ struct CalendarView: View {
                 } else if date > Date() {
                     Text("Upcoming")
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(.fitOnSurfaceVariant)
                         .padding(.horizontal, Fit.gutter)
                 } else {
                     VStack(spacing: 8) {
                         Text("Rest day — no workout logged")
                             .font(.subheadline)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.fitOnSurfaceVariant)
                         Button {
                             logPastDate = date
                         } label: {
                             Label("Log workout for this day", systemImage: "plus.circle.fill")
-                                .font(.subheadline.bold())
+                                .font(.fitRowTitle)
                         }
                         .buttonStyle(CompactButtonStyle(level: .tonal))
                     }
@@ -243,7 +244,7 @@ struct CalendarView: View {
         } else {
             Text("Tap a day to see what you did.")
                 .font(.subheadline)
-                .foregroundColor(.secondary)
+                .foregroundColor(.fitOnSurfaceVariant)
                 .padding()
         }
     }
@@ -300,9 +301,9 @@ private struct DayCell: View {
     }
 
     private func textColor(hasWorkout: Bool, isFuture: Bool) -> Color {
-        if !day.inMonth { return .secondary.opacity(0.4) }
+        if !day.inMonth { return .fitOnSurfaceVariant.opacity(0.5) }
         if isSelected { return .fitOnPrimary }
-        if isFuture { return .secondary.opacity(0.7) }
+        if isFuture { return .fitOnSurfaceVariant }
         return .primary
     }
 
@@ -417,10 +418,10 @@ private struct CalendarWorkoutRow: View {
                 .foregroundColor(.fitTrackSuccess)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Workout complete")
-                    .font(.subheadline.bold())
+                    .font(.fitRowTitle)
                 Text(supportLine)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                    .font(.fitSupporting)
+                    .foregroundColor(.fitOnSurfaceVariant)
             }
             Spacer()
         }
